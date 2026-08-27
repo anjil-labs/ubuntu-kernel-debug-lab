@@ -1,0 +1,24 @@
+# Runtime state
+.state/*
+!.state/.gitkeep
+artifacts/*
+!artifacts/.gitkeep
+
+# Downloaded VM images and generated overlays
+vm/images/base/*
+!vm/images/base/.gitkeep
+vm/images/overlays/*
+!vm/images/overlays/.gitkeep
+vm/cloud-init/seed.img
+vm/cloud-init/user-data.generated
+
+# Local environment
+.env
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~

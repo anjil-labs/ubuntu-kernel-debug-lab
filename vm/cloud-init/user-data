@@ -1,0 +1,63 @@
+#cloud-config
+# SPDX-License-Identifier: MIT
+#
+# Copyright (c) 2026 Anjil Alyas
+# Author: Anjil Alyas
+hostname: kernel-lab
+manage_etc_hosts: true
+
+users:
+  - default
+  - name: lab
+    gecos: Kernel Debug Lab
+    groups: [adm, sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - __SSH_PUBLIC_KEY__
+
+package_update: true
+packages:
+  - binutils
+  - build-essential
+  - crash
+  - elfutils
+  - gdb
+  - git
+  - jq
+  - kdump-tools
+  - kexec-tools
+  - less
+  - linux-headers-generic
+  - pciutils
+  - psmisc
+  - sysstat
+  - tmux
+  - usbutils
+  - vim
+
+write_files:
+  - path: /etc/sysctl.d/99-kernel-debug-lab.conf
+    permissions: '0644'
+    content: |
+      # Keep Magic SysRq enabled for the panic exercises.
+      kernel.sysrq = 1
+      # Reboot after a panic so the next exercise can inspect the saved evidence.
+      kernel.panic = 10
+  - path: /etc/motd
+    permissions: '0644'
+    content: |
+      Ubuntu Kernel Debug Lab
+      =======================
+      This VM is disposable and exists for destructive kernel-debug exercises.
+      Never copy the panic commands from this lab onto a production host.
+
+runcmd:
+  - [sysctl, --system]
+  - [bash, -lc, "DEBIAN_FRONTEND=noninteractive apt-get install -y linux-headers-$(uname -r)"]
+  - [mkdir, -p, /home/lab/lab]
+  - [chown, -R, "lab:lab", /home/lab/lab]
+  - [bash, -lc, "echo cloud-init-complete > /var/tmp/kernel-lab-ready"]
+
+final_message: "Kernel Debug Lab cloud-init completed after $UPTIME seconds"

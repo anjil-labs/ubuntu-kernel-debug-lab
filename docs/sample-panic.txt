@@ -1,0 +1,15 @@
+TRAINING SAMPLE: synthetic, shortened panic output
+
+Kernel panic - not syncing: training panic example
+CPU: 0 PID: 742 Comm: insmod Tainted: G           O       6.x.y-generic
+RIP: 0010:panic_lab_init+0x2a/0x40 [panic_lab]
+Call Trace:
+ <TASK>
+ dump_stack_lvl+0x4a/0x70
+ panic+0x118/0x2c0
+ panic_lab_init+0x2a/0x40 [panic_lab]
+ do_one_initcall+0x59/0x310
+ do_init_module+0x64/0x250
+ __do_sys_finit_module+0x90/0xe0
+ do_syscall_64+0x82/0x170
+ </TASK>

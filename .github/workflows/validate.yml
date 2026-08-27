@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright (c) 2026 Anjil Alyas
+# Author: Anjil Alyas
+
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  static-validation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate shell scripts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          find scripts vm -type f -name '*.sh' -print0 | xargs -0 shellcheck
+
+      - name: Validate Docker Compose
+        run: docker compose -f compose.yaml config --quiet
+
+      - name: Build lab controller
+        run: docker compose -f compose.yaml build
+
+      - name: Validate panic module source assumptions
+        run: |
+          test -s modules/panic_lab/panic_lab.c
+          grep -q 'panic(' modules/panic_lab/panic_lab.c
+          grep -q 'MODULE_LICENSE("GPL")' modules/panic_lab/panic_lab.c
+
+  windows-helper-validation:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse Windows PowerShell helper
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path 'scripts/windows-preflight.ps1'),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List | Out-String | Write-Error
+            exit 1
+          }

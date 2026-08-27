@@ -1,0 +1,379 @@
+# Ubuntu Kernel Debug Lab
+
+A Docker + QEMU lab for learning how to diagnose Ubuntu kernel panics, save failure evidence and work through kernel crash analysis.
+
+**Author:** Anjil Alyas
+**Coding style:** [`CODING_STYLE.md`](CODING_STYLE.md)
+**Development notes:** [`docs/development-notes.md`](docs/development-notes.md)
+
+> **Safety boundary:** the exercises crash a **disposable QEMU virtual machine**. Docker is not used as the panic boundary because containers normally share their host's kernel.
+
+## What the lab covers
+
+The curriculum starts with the diagnostic workflow described in OneUptime's *How to Debug Kernel Panics on Ubuntu* and turns it into practical exercises:
+
+- read the panic reason, CPU/PID/task, taint state, instruction pointer and call trace
+- save serial console evidence when the normal system path fails
+- trigger a controlled panic with Magic SysRq
+- inspect previous boot kernel logs
+- configure `kdump` and understand `crashkernel`/`kexec`
+- progress to `vmcore`, matching symbols and the `crash` utility
+- later match a faulty kernel module to a backtrace and source
+
+See [`docs/source-notes.md`](docs/source-notes.md) for source attribution and scope.
+
+## Primary v0.1 host: Windows 11
+
+First platform tested: **Windows 11 x86-64 with Docker Desktop and an Ubuntu WSL2 development shell**.
+
+```text
+Windows 11
+│
+├── Ubuntu WSL2 shell        ← run make/docker commands here
+│
+└── Docker Desktop (WSL2 backend)
+    └── lab-controller container
+        ├── QEMU / qemu-img
+        ├── cloud-init tooling
+        └── Ubuntu 24.04 QEMU VM
+            └── disposable guest kernel  ← panics happen here
+```
+
+On Windows, QEMU uses **TCG software emulation by default**. Nested KVM through Docker Desktop is not required. TCG is slower than native Linux/KVM. It keeps the Windows setup predictable and the crash inside the QEMU guest.
+
+Native Linux x86-64 is also supported and automatically uses KVM when `/dev/kvm` is available.
+
+## v0.1 support matrix
+
+| Host | Control shell | Docker | QEMU acceleration | Status |
+|---|---|---|---|---|
+| Windows 11 x86-64 | Ubuntu WSL2 | Docker Desktop, WSL2 backend | TCG | **Primary, validated through panic + kdump recovery** |
+| Linux x86-64 | Bash | Docker Engine | KVM when available, otherwise TCG | Supported |
+| PowerShell/CMD directly | PowerShell/CMD | Docker Desktop | Not applicable | Not the lab command interface |
+| macOS | Not applicable | Docker Desktop | Not applicable | Not yet supported |
+| Windows on Arm | Not applicable | Docker Desktop | Not applicable | Not yet supported |
+
+## Windows 11 prerequisites
+
+1. Hardware virtualization enabled in BIOS/UEFI
+2. WSL2 installed and up to date
+3. An Ubuntu distribution running as WSL version 2
+4. Docker Desktop using Linux containers and its WSL2 backend
+5. Docker Desktop WSL integration enabled for the Ubuntu distribution
+6. `git` and `make` installed inside Ubuntu WSL
+7. Approximately 8–12 GB free disk space for the lab and preferably enough host memory to give the Linux/Docker environment comfortable headroom
+
+Microsoft currently documents `wsl --install` as the normal Windows 11 installation route. Docker recommends current WSL, the WSL2 backend and developing from the Linux distribution filesystem.
+
+See [`docs/windows-11-host.md`](docs/windows-11-host.md) for the full setup and troubleshooting guide.
+The runtime test is [`docs/windows-acceptance-test.md`](docs/windows-acceptance-test.md).
+
+## Windows host preparation
+
+From **PowerShell** you can inspect the Windows side:
+
+```powershell
+wsl --update
+wsl -l -v
+docker version
+docker info --format '{{.OSType}}'
+```
+
+The Docker OS type must be `linux`, and the Ubuntu distribution must show WSL version `2`.
+
+An optional Windows helper is included:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\windows-preflight.ps1
+```
+
+The actual lab commands are then run from **Ubuntu WSL2**, not PowerShell.
+
+## Keep the repository inside WSL
+
+For the first Windows acceptance run, use the WSL Linux filesystem:
+
+```bash
+mkdir -p ~/src
+cd ~/src
+```
+
+Prefer:
+
+```text
+/home/<user>/src/ubuntu-kernel-debug-lab
+```
+
+over:
+
+```text
+/mnt/c/Users/<user>/...
+```
+
+The latter crosses the Windows/WSL filesystem boundary and can make QEMU disk I/O substantially slower. `make preflight` warns when the repository is being run from a Windows mounted path.
+
+## Install the small set of WSL tools
+
+Inside Ubuntu WSL2:
+
+```bash
+sudo apt update
+sudo apt install -y git make
+```
+
+Do **not** install a second Docker Engine inside the Ubuntu WSL distribution when using Docker Desktop integration. The `docker` CLI should connect to Docker Desktop.
+
+Verify:
+
+```bash
+docker version
+docker compose version
+```
+
+## Quick start
+
+Once the repository exists under `~/src`:
+
+```bash
+cd ~/src/ubuntu-kernel-debug-lab
+cp .env.example .env
+make preflight
+make doctor
+make setup
+make vm-start
+make vm-wait
+make verify
+```
+
+`make setup` downloads the Ubuntu cloud image and verifies its checksum, builds the controller container and creates the disposable QCOW2 guest disk.
+
+## Diagnostic output and code flow tracing
+
+Project messages use `[Info]`, `[Warning]`, `[Error]` and `[Debug]` prefixes. Runtime values are shown inside square brackets so empty values and unexpected whitespace are easier to spot.
+
+Normal runs keep function and script tracing quiet. Enable it when you want to follow the execution path:
+
+```bash
+DEBUG=1 make preflight
+DEBUG=1 make vm-start
+```
+
+A debug run includes entries such as:
+
+```text
+[Debug] [>> Entering compose.sh]
+[Debug] Effective acceleration [tcg]
+[Debug] [>> Entering start.sh]
+[Debug] [<< Exiting start.sh] [handoff=qemu-system-x86_64]
+```
+
+Keeping the tracing simple shows the code flow without adding a logging framework or tracking call depth.
+
+The first Windows/TCG boot is expected to be the slowest because cloud-init updates package metadata and installs the debugging toolchain. The default readiness timeout is 30 minutes so a slow first boot is not mistaken for an immediate failure.
+
+Open a guest shell:
+
+```bash
+make vm-shell
+```
+
+Follow the serial console evidence from another WSL terminal:
+
+```bash
+make serial
+```
+
+## First destructive exercise
+
+Read the lab first:
+
+```text
+labs/03-controlled-panic/README.md
+```
+
+Then:
+
+```bash
+make panic
+```
+
+The SSH connection to the guest will disappear. The **Windows host, WSL distribution and Docker controller should remain alive**. The guest is configured to reboot after a short delay.
+
+After it returns:
+
+```bash
+make vm-wait
+make collect
+```
+
+Inspect:
+
+```text
+artifacts/serial.log
+artifacts/<timestamp>/
+```
+
+## kdump milestone
+
+Configure kdump and reserve memory for the crash kernel:
+
+```bash
+make kdump-configure
+make vm-reboot
+make vm-wait
+```
+
+Then validate inside the guest:
+
+```bash
+make vm-shell
+cat /proc/cmdline
+kdump-config show
+systemctl status kdump-tools --no-pager
+```
+
+A configuration file or a service that looks active is not enough. The running kernel must have a suitable `crashkernel=` reservation.
+
+## Resetting the environment
+
+```bash
+make vm-reset
+make vm-start
+make vm-wait
+```
+
+`vm-reset` deletes the disposable overlay and creates a new one from the verified Ubuntu base image.
+
+## Lab sequence
+
+| Lab | Topic | State |
+|---|---|---|
+| 00 | Environment and isolation boundaries | implemented |
+| 01 | Panic anatomy | implemented |
+| 02 | Serial console evidence | implemented |
+| 03 | Controlled Magic SysRq panic | implemented |
+| 04 | kdump architecture and configuration | validated on Windows/WSL2 |
+| 05 | `vmcore` + `crash` analysis | in progress |
+| 06 | Faulty kernel module | implemented |
+| 07 | Symbol and source line decoding | planned |
+| 08 | Boot/root filesystem failure | planned |
+| 09 | Driver/module investigation | planned |
+| 10 | Incident challenge | planned |
+
+## Useful targets
+
+```text
+make help
+make preflight
+make doctor
+make setup
+make vm-start
+make vm-wait
+make vm-shell
+make serial
+make verify
+make panic
+make collect
+make kdump-configure
+make module-build
+make module-panic
+make vm-reboot
+make vm-reset
+make vm-stop
+make lint
+```
+
+## Design decisions
+
+### Windows is a host platform, WSL is the command environment
+
+Primary development workstation: Windows 11. WSL2 provides the Linux command environment, matching the Bash/Make tooling and Docker Desktop integration. No second PowerShell version of every lab command is needed.
+
+### Docker outside, QEMU inside
+
+Docker provides the user space tools. QEMU provides the kernel crash boundary, giving the training VM its own kernel and memory.
+
+### TCG on Windows, KVM on native Linux
+
+Keeping the Windows path on QEMU TCG avoids a dependency on nested KVM. TCG is slower and needs no special device access. Native Linux adds `/dev/kvm` when it is usable.
+
+### No `--privileged`
+
+The controller runs without broad host privileges. Native Linux passes only `/dev/kvm` when using hardware acceleration. QEMU user mode networking also avoids TAP/bridge setup.
+
+### Immutable base + disposable overlay
+
+Checksum the Ubuntu image and keep it unchanged. Crash exercises only change the QCOW2 overlay. A reset then starts from the same verified base image.
+
+### Destructive scripts have a fixed target
+
+The panic script does not accept a hostname. It only connects to the QEMU guest inside the controller and checks the VM hostname and readiness marker before sending SysRq. The command still needs care. It is harder to point at the wrong machine.
+
+### Hosted CI does not run panic tests
+
+Normal GitHub Actions check the shell scripts, Compose file, Windows helper and controller image. Keep the full boot/panic test manual and restrict it to a labelled self-hosted Linux/KVM runner. Run the Windows acceptance test manually on the development workstation.
+
+## Current risks and limitations
+
+- Windows uses TCG, so first boot and package installation are much slower than native Linux/KVM
+- A repository stored under `/mnt/c` or another Windows mounted filesystem may suffer additional I/O overhead. The supported Windows test path is the WSL Linux filesystem
+- Cloud images and Ubuntu package repositories are external dependencies. The base image itself is verified by checksum. Guest package installation is not pinned to a package snapshot yet
+- `kdump` behaviour depends on the exact Ubuntu kernel and available memory. Check readiness instead of assuming it
+- Matching Ubuntu debug symbols for arbitrary kernel updates is not automated yet. That is the next step before the `crash` lab is complete
+- Windows/WSL2 is the primary target. Host preflight, Docker controller build, Ubuntu image verification, QEMU/TCG guest boot, cloud-init readiness, SSH management, controlled panic, kdump capture, recovery boot and guest verification have all been exercised successfully on Windows 11
+- `make collect` currently records the crash file index and supporting logs. It does not yet export the actual kdump memory image from `/var/crash`. That is the next collection improvement before the `crash` lab is considered complete
+
+## Windows v0.1 acceptance path
+
+The first Windows 11 run has proved the host, provisioning, guest boot, controlled panic, kdump capture and recovery portions of this chain. The collection and clean reset checks remain useful regression gates:
+
+```text
+make preflight        PASS
+make doctor           host identified as Windows 11 + WSL2
+make setup            controller/image/overlay created
+make vm-start         QEMU starts with TCG
+make vm-wait          Ubuntu cloud-init completes
+make verify           guest tooling checks pass
+make serial           serial output is visible
+make panic            only the guest panics
+                      Windows + WSL + Docker remain healthy
+kdump capture kernel  saves panic dmesg + memory dump
+guest reboots
+make vm-wait          guest becomes reachable again
+make collect          supporting panic evidence is retained
+```
+
+If a step fails, capture:
+
+```bash
+make doctor
+make vm-status
+tail -n 200 artifacts/serial.log
+```
+
+If a later run fails, capture the evidence first. The commands above help separate host, Docker, QEMU and guest failures.
+
+## Roadmap
+
+1. Export the captured kdump memory image and metadata from the guest into the lab artifacts
+2. Automate matching debug symbol discovery without silently accepting version mismatch
+3. Implement `vmcore` analysis with `crash`
+4. Add symbol and source line decoding exercises for `panic_lab.ko`
+5. Add controlled boot/rootfs failure scenarios
+6. Add a small virtual device driver exercise
+7. Investigate optional Windows acceleration only after the TCG path remains stable
+8. Add an ARM64 QEMU `virt` variant after the x86-64 path is stable
+
+## References
+
+- OneUptime, *How to Debug Kernel Panics on Ubuntu*, 2 March 2026: https://oneuptime.com/blog/post/2026-03-02-how-to-debug-kernel-panics-on-ubuntu/view
+- Docker Desktop WSL2 backend: https://docs.docker.com/desktop/features/wsl/
+- Docker WSL2 development guidance: https://docs.docker.com/desktop/features/wsl/use-wsl/
+- Microsoft WSL installation: https://learn.microsoft.com/windows/wsl/install
+- Ubuntu Server documentation: https://documentation.ubuntu.com/server/
+- Linux kernel documentation: https://docs.kernel.org/
+- QEMU documentation: https://www.qemu.org/documentation/
+
+## Licence
+
+MIT for the repository's scripts and documentation. `modules/panic_lab/panic_lab.c` is GPL-2.0-only, as declared by its SPDX identifier, because it is Linux kernel module source. See [`LICENSE`](LICENSE) for the repository licensing note.

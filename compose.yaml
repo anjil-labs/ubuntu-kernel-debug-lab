@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright (c) 2026 Anjil Alyas
+# Author: Anjil Alyas
+
+services:
+  lab-controller:
+    build:
+      context: .
+      dockerfile: docker/lab-controller/Dockerfile
+    working_dir: /workspace
+    command: ["sleep", "infinity"]
+    init: true
+    # First WSL run left files in artifacts/ owned by root. Matching the host UID/GID
+    # in artifacts/ when the controller ran as root.
+    user: "${LAB_UID:-1000}:${LAB_GID:-1000}"
+    environment:
+      DEBUG: ${DEBUG:-0}
+      LAB_HOST_KIND: ${LAB_HOST_KIND:-unknown}
+      LAB_ACCEL_EFFECTIVE: ${LAB_ACCEL_EFFECTIVE:-tcg}
+      VM_MEMORY_MB: ${VM_MEMORY_MB:-4096}
+      VM_CPUS: ${VM_CPUS:-2}
+      VM_DISK_GB: ${VM_DISK_GB:-16}
+      VM_READY_TIMEOUT_SECONDS: ${VM_READY_TIMEOUT_SECONDS:-1800}
+      SSH_HOST_PORT: ${SSH_HOST_PORT:-2222}
+      UBUNTU_RELEASE: ${UBUNTU_RELEASE:-noble}
+      UBUNTU_IMAGE: ${UBUNTU_IMAGE:-noble-server-cloudimg-amd64.img}
+    ports:
+      - "${SSH_HOST_PORT:-2222}:2222"
+    volumes:
+      - ./:/workspace

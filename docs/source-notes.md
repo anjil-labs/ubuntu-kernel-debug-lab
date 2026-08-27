@@ -1,0 +1,32 @@
+# Source notes and attribution
+
+Project implementation and exercises written by Anjil Alyas. External references are kept here instead of repeated in every source file.
+
+## OneUptime kernel panic article
+
+OneUptime's **“How to Debug Kernel Panics on Ubuntu”** (2 March 2026) was one of the starting references for the first set of topics: panic anatomy, serial capture, kdump, previous boot logs, call traces, symbol decoding, `crash`, Magic SysRq and driver investigation.
+
+The repository does not copy the article as tutorial text. The Docker/QEMU lab design, scripts, safety controls and exercises are implemented specifically for this project.
+
+Source:
+
+- https://oneuptime.com/blog/post/2026-03-02-how-to-debug-kernel-panics-on-ubuntu/view
+
+## kdump and Linux kernel behaviour
+
+The kdump explanations and exercises are checked against Ubuntu Server and upstream Linux kernel documentation. These are the preferred sources where a tutorial or blog differs from current kernel behaviour.
+
+- https://documentation.ubuntu.com/server/how-to/software/kernel-crash-dump/
+- https://docs.kernel.org/admin-guide/kdump/kdump.html
+
+## Host and virtualisation setup
+
+The Windows setup follows Docker Desktop's WSL2 guidance and Microsoft's WSL documentation. QEMU documentation is the reference for QEMU behaviour and command line options.
+
+- https://docs.docker.com/desktop/features/wsl/
+- https://learn.microsoft.com/windows/wsl/
+- https://www.qemu.org/documentation/
+
+## Adding future sources
+
+Add future external explanations, examples or implementations here or beside the relevant lab. If source code is copied or adapted, keep the attribution and licence terms required by that source.

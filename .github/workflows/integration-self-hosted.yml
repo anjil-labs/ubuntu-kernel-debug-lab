@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright (c) 2026 Anjil Alyas
+# Author: Anjil Alyas
+
+name: integration-self-hosted
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  boot-and-panic:
+    # Do not run the full panic test on a generic hosted runner. It needs a
+    # runner with controlled nested virtualisation and a known VM crash boundary.
+    runs-on: [self-hosted, linux, x64, kvm, kernel-debug-lab]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Provision disposable VM
+        run: make setup
+      - name: Boot and verify
+        run: |
+          make vm-start
+          make vm-wait
+          make verify
+      - name: Trigger controlled guest panic
+        run: make panic
+      - name: Wait for guest recovery
+        run: make vm-wait
+      - name: Verify panic evidence exists
+        run: grep -Eq 'Kernel panic|kernel panic|SysRq.*crash' artifacts/serial.log
+      - name: Cleanup
+        if: always()
+        run: make clean

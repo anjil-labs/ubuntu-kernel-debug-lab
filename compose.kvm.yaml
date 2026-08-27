@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright (c) 2026 Anjil Alyas
+# Author: Anjil Alyas
+
+services:
+  lab-controller:
+    devices:
+      - /dev/kvm:/dev/kvm
+    # Keep the controller out of root. On native Linux it only needs the KVM
+    # device group for hardware acceleration.
+    group_add:
+      - "${LAB_KVM_GID}"
