@@ -62,12 +62,16 @@ export LAB_ACCEL_EFFECTIVE="$effective_accel"
 
 # First WSL run left files in artifacts/ owned by root. Running the controller
 # with the host UID/GID keeps bind mounted files editable.
-export LAB_UID="$(id -u)"
-export LAB_GID="$(id -g)"
+LAB_UID="$(id -u)"
+LAB_GID="$(id -g)"
+
+export LAB_UID
+export LAB_GID
 
 # On native Linux, add the KVM device group to the container running as the host user.
 if [[ "$effective_accel" == "kvm" ]]; then
-    export LAB_KVM_GID="$(stat -c '%g' /dev/kvm)"
+    LAB_KVM_GID="$(stat -c '%g' /dev/kvm)"
+    export LAB_KVM_GID
 fi
 
 log_debug "Host kind [$host_kind]"

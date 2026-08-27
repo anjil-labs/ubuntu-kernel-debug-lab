@@ -60,7 +60,7 @@ case "$accel" in
         log_info "Starting QEMU with acceleration [KVM] and host mode [$host_kind]"
         ;;
     tcg)
-        qemu_accel=(-accel tcg,thread=multi -cpu max)
+        qemu_accel=(-accel "tcg,thread=multi" -cpu max)
         log_info "Starting QEMU with acceleration [TCG] and host mode [$host_kind]"
         if [[ "$host_kind" == "windows-wsl2" ]]; then
             log_info "Windows TCG first boot may take several minutes"
