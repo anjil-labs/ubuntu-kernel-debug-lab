@@ -21,10 +21,10 @@ kernel=$(uname -r 2>/dev/null || echo unavailable)
 architecture=$(uname -m 2>/dev/null || echo unavailable)
 repository=$(pwd -P)
 
-log_info "Lab host kind [$host_kind]"
-log_info "Kernel [$kernel]"
-log_info "Architecture [$architecture]"
-log_info "Repository [$repository]"
+log_info "Lab host kind  [$host_kind]"
+log_info "Kernel         [$kernel]"
+log_info "Architecture   [$architecture]"
+log_info "Repository     [$repository]"
 
 # WSL_DISTRO_NAME is only set inside WSL.
 if [[ -n ${WSL_DISTRO_NAME:-} ]]; then
@@ -39,11 +39,11 @@ if command -v docker >/dev/null 2>&1; then
     docker_os=$(docker info --format '{{.OSType}}' 2>/dev/null || echo unavailable)
     compose_version=$(docker compose version --short 2>/dev/null || echo unavailable)
 
-    log_info "Docker client [$docker_client]"
-    log_info "Docker server [$docker_server]"
+    log_info "Docker client  [$docker_client]"
+    log_info "Docker server  [$docker_server]"
     log_info "Docker context [$docker_context]"
     log_info "Docker OS type [$docker_os]"
-    log_info "Compose [$compose_version]"
+    log_info "Compose        [$compose_version]"
 else
     log_warning "Docker [not found]"
 fi
