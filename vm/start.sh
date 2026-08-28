@@ -78,10 +78,8 @@ log_debug "Overlay [$overlay]"
 log_debug "Seed [$seed]"
 log_debug "Serial log [$serial_log]"
 
-# QEMU owns the process and signal path from here.
-trace_handoff "start.sh" "qemu-system-x86_64"
-trap - EXIT
-exec qemu-system-x86_64 \
+# Let QEMU daemonize itself so startup errors are returned to make vm-start.
+qemu-system-x86_64 \
     "${qemu_accel[@]}" \
     -machine q35 \
     -m "$memory" \
@@ -93,4 +91,18 @@ exec qemu-system-x86_64 \
     -display none \
     -serial "file:$serial_log" \
     -monitor "unix:$monitor,server=on,wait=off" \
-    -pidfile "$pidfile"
+    -pidfile "$pidfile" \
+    -daemonize
+
+if [[ ! -f "$pidfile" ]]; then
+    log_error "QEMU did not create PID file [$pidfile]"
+    exit 1
+fi
+
+pid=$(cat "$pidfile")
+if ! kill -0 "$pid" 2>/dev/null; then
+    log_error "QEMU process is not running. PID [$pid]"
+    exit 1
+fi
+
+log_info "QEMU started. PID [$pid]"

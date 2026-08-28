@@ -18,6 +18,12 @@ state_dir="$root_dir/.state"
 cloud_dir="$root_dir/vm/cloud-init"
 key="$state_dir/id_ed25519"
 seed="$cloud_dir/seed.img"
+kernel_release=${LAB_KERNEL_RELEASE:-6.8.0-124-generic}
+
+if [[ ! "$kernel_release" =~ ^[0-9A-Za-z.+_~-]+$ ]]; then
+    log_error "Kernel release contains unsupported characters [$kernel_release]"
+    exit 1
+fi
 
 mkdir -p "$state_dir"
 
@@ -30,7 +36,9 @@ else
 fi
 
 public_key=$(cat "$key.pub")
-sed "s|__SSH_PUBLIC_KEY__|$public_key|" \
+sed \
+    -e "s|__SSH_PUBLIC_KEY__|$public_key|" \
+    -e "s|__LAB_KERNEL_RELEASE__|$kernel_release|g" \
     "$cloud_dir/user-data" > "$cloud_dir/user-data.generated"
 
 cloud-localds \
@@ -38,4 +46,5 @@ cloud-localds \
     "$cloud_dir/user-data.generated" \
     "$cloud_dir/meta-data"
 
+log_info "Pinned guest kernel [$kernel_release]"
 log_info "Cloud-init seed created [$seed]"

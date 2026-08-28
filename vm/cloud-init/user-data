@@ -29,7 +29,8 @@ packages:
   - kdump-tools
   - kexec-tools
   - less
-  - linux-headers-generic
+  - linux-image-__LAB_KERNEL_RELEASE__
+  - linux-headers-__LAB_KERNEL_RELEASE__
   - pciutils
   - psmisc
   - sysstat
@@ -45,6 +46,11 @@ write_files:
       kernel.sysrq = 1
       # Reboot after a panic so the next exercise can inspect the saved evidence.
       kernel.panic = 10
+  - path: /etc/default/grub.d/99-kernel-debug-lab.cfg
+    permissions: '0644'
+    content: |
+      # Keep later reboots on the kernel used for the crash-analysis labs.
+      GRUB_DEFAULT="Advanced options for Ubuntu>Ubuntu, with Linux __LAB_KERNEL_RELEASE__"
   - path: /etc/motd
     permissions: '0644'
     content: |
@@ -55,7 +61,7 @@ write_files:
 
 runcmd:
   - [sysctl, --system]
-  - [bash, -lc, "DEBIAN_FRONTEND=noninteractive apt-get install -y linux-headers-$(uname -r)"]
+  - [update-grub]
   - [mkdir, -p, /home/lab/lab]
   - [chown, -R, "lab:lab", /home/lab/lab]
   - [bash, -lc, "echo cloud-init-complete > /var/tmp/kernel-lab-ready"]

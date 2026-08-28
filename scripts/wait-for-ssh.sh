@@ -30,15 +30,29 @@ ssh_opts=(
 timeout_seconds=${VM_READY_TIMEOUT_SECONDS:-1800}
 interval=2
 elapsed=0
+expected_kernel=${LAB_KERNEL_RELEASE:-6.8.0-124-generic}
+reboot_requested=0
 
-log_info "Waiting for SSH and cloud-init. Timeout [${timeout_seconds}s]"
+log_info "Waiting for SSH, cloud-init and kernel [$expected_kernel]. Timeout [${timeout_seconds}s]"
 
-# Wait for the cloud-init marker, not just an open SSH port.
+# Cloud-init installs the pinned kernel while the VM is still running the
+# cloud-image kernel. Reboot once after provisioning, then wait for the
+# expected kernel before reporting the VM as ready.
 while (( elapsed < timeout_seconds )); do
-    if ssh "${ssh_opts[@]}" lab@127.0.0.1 \
-        'test -f /var/tmp/kernel-lab-ready' >/dev/null 2>&1; then
+    running_kernel=$(ssh "${ssh_opts[@]}" lab@127.0.0.1 \
+        'if test -f /var/tmp/kernel-lab-ready; then uname -r; fi' 2>/dev/null || true)
+
+    if [[ "$running_kernel" == "$expected_kernel" ]]; then
         log_info "VM ready after approximately [${elapsed}s]"
+        log_info "Running kernel [$running_kernel]"
         exit 0
+    fi
+
+    if [[ -n "$running_kernel" && "$reboot_requested" == "0" ]]; then
+        log_info "Cloud-init complete. Running kernel [$running_kernel]"
+        log_info "Rebooting into pinned kernel [$expected_kernel]"
+        ssh "${ssh_opts[@]}" lab@127.0.0.1 'sudo reboot' >/dev/null 2>&1 || true
+        reboot_requested=1
     fi
 
     sleep "$interval"

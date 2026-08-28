@@ -15,6 +15,7 @@ source "$root_dir/scripts/lib-log.sh"
 enable_script_trace "verify.sh"
 
 guest="$root_dir/scripts/guest.sh"
+expected_kernel=${LAB_KERNEL_RELEASE:-6.8.0-124-generic}
 
 log_info "Verifying guest identity"
 # This command runs in the guest. Keep single quotes so hostname is
@@ -24,7 +25,16 @@ log_info "Verifying guest identity"
 log_info "Guest identity [kernel-lab] [PASS]"
 
 kernel=$("$guest" 'uname -r')
-log_info "Linux kernel [$kernel]"
+log_info "Expected kernel [$expected_kernel]"
+log_info "Running kernel [$kernel]"
+if [[ "$kernel" != "$expected_kernel" ]]; then
+    log_error "Guest kernel does not match the lab kernel"
+    exit 1
+fi
+log_info "Kernel version [PASS]"
+
+kernel_package=$("$guest" "dpkg-query -W -f='\${Version}' 'linux-image-$kernel'")
+log_info "Kernel package version [$kernel_package]"
 
 log_info "Verifying Magic SysRq"
 # This command runs in the guest. Keep single quotes so the sysrq value is

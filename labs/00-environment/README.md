@@ -33,11 +33,42 @@ make preflight
 make doctor
 ```
 
-Start the lab and open a guest shell:
+Create the disposable VM and its cloud-init seed:
+
+```bash
+make setup
+```
+
+The lab pins `6.8.0-124-generic` so later crash dumps can be matched to the exact debug symbols used by the analysis lab.
+
+Start the VM:
 
 ```bash
 make vm-start
+```
+
+### Side quest: watch the serial console
+
+Open a second WSL terminal in the repository:
+
+```bash
+cd ~/src/ubuntu-kernel-debug-lab
+make serial
+```
+
+Leave it open while the VM boots. `make serial` follows the QEMU serial output written to `artifacts/serial.log`. It is useful when SSH is not ready or the guest kernel has failed.
+
+Back in the first terminal, wait for provisioning to finish:
+
+```bash
 make vm-wait
+```
+
+The first run may reboot the guest once after cloud-init installs the pinned kernel. `make vm-wait` does not report the VM as ready until that kernel is running.
+
+Open a guest shell:
+
+```bash
 make vm-shell
 ```
 
@@ -61,6 +92,7 @@ lspci
 4. What is the difference between `/proc/modules` and `/sys/module`?
 5. Why can the QEMU VM be safely panicked while Windows, WSL2 and the Docker controller remain alive?
 6. Why does Windows use TCG in v0.1 while native Linux may use KVM?
+7. Why does this lab pin the guest kernel instead of always booting the newest package?
 
 ## Success criteria
 

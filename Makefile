@@ -17,7 +17,7 @@ help:
 	  '  DEBUG=1 make <target> Show optional script/function execution tracing' \
 	  '  make setup             Build controller, download/verify Ubuntu image, create VM' \
 	  '  make vm-start          Start the disposable QEMU guest' \
-	  '  make vm-wait           Wait for SSH + cloud-init' \
+	  '  make vm-wait           Wait for SSH, cloud-init and pinned kernel' \
 	  '  make vm-shell          Open an SSH shell in the guest' \
 	  '  make serial            Follow the persistent serial log' \
 	  '  make verify            Verify the provisioned lab environment' \
@@ -54,8 +54,8 @@ setup: preflight build controller-up
 	@echo '[Info] Setup complete. Next command [make vm-start && make vm-wait]'
 
 vm-start: controller-up
-	$(COMPOSE) exec -d lab-controller ./vm/start.sh
-	@echo '[Info] QEMU start requested. Next command [make vm-wait]'
+	$(COMPOSE) exec -T lab-controller ./vm/start.sh
+	@echo '[Info] QEMU started. Next command [make vm-wait]'
 
 vm-stop:
 	-$(COMPOSE) exec -T lab-controller ./vm/stop.sh
