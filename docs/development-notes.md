@@ -57,8 +57,19 @@ Short notes from setup and debugging work. These are kept where a finding change
 - Analysis tools now belong in the controller. Guest verification covers the running kernel, build tools, SysRq and kdump while the controller verifies `makedumpfile`, `crash` and binutils
 - Added `make symbols` after the manual workflow was proven. It checks the exact package version before downloading or reusing debug symbols
 
+## 28 August 2026 - Lab 06 deterministic module panic
+
+- Built `panic_lab.ko` inside the guest against `6.8.0-124-generic` and verified the module is an unstripped ELF64 relocatable object with debug information
+- Verified module `vermagic` starts with the running kernel release and kdump reports `ready to kdump`
+- Added a `CRASH_LAB` selector so module crash evidence is collected under `artifacts/lab06/<collection-timestamp>` without changing the Lab 05 default
+- Loading the unsigned out-of-tree module produced the expected `panic_lab: training panic` and the expected `O` and `E` kernel taints
+- kdump recovered the guest and `make collect CRASH_LAB=lab06` preserved the flattened source dump, converted vmcore and supporting evidence
+- Preserved the exact incident `panic_lab.ko` with Build ID `167693cb98ec7387d48724807d690334b599ea99` and verified its checksum
+- `crash` identified PID `1242` (`insmod`) on CPU 0, the `panic_lab` module frame and the module in the loaded-module list without loading the separate module object into the symbol environment
+- Lab 06 stops at responsible-component identification. Exact module symbol and source correlation continues in Lab 07
+
 ## Current follow up
 
 - TODO: Run a clean-controller regression of the new Lab 05 artifact path and `make symbols` helper
-- TODO: Continue with the deterministic `panic_lab.ko` workflow in Lab 06
+- TODO: Continue with exact module symbol and source correlation in Lab 07
 - TODO: Test KVM through Docker Desktop later. Keep TCG as the Windows path until KVM has been tested properly
