@@ -16,6 +16,7 @@ enable_script_trace "stop.sh"
 
 pidfile="$root_dir/.state/qemu.pid"
 monitor="$root_dir/.state/qemu-monitor.sock"
+serial_socket="$root_dir/.state/qemu-serial.sock"
 
 # The guest may be panicking, so ask QEMU itself to quit instead of relying
 # on a shutdown command inside the guest.
@@ -41,5 +42,5 @@ if [[ -f "$pidfile" ]]; then
     fi
 fi
 
-rm -f "$pidfile" "$monitor"
+rm -f "$pidfile" "$monitor" "$serial_socket"
 log_info "VM [stopped]"

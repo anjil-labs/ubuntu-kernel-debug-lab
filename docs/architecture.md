@@ -80,6 +80,28 @@ KVM is optional. The lab works without it.
 
 QEMU uses user mode networking. Guest SSH port 22 is forwarded to port 2222 inside the controller. Compose can also expose it on the host. The crash scripts use the fixed guest endpoint and do not accept an arbitrary SSH target.
 
+## Serial console
+
+The guest serial port is separate from the SSH path:
+
+```text
+                           +--> artifacts/serial.log
+                           |
+guest ttyS0 <--> QEMU character backend
+                           |
+                           +--> .state/qemu-serial.sock
+                                      ^
+                                      |
+                                 make serial
+```
+
+QEMU exposes `ttyS0` through a Unix socket inside the controller. `make serial`
+uses `socat` to provide a bidirectional terminal connection. The QEMU character
+backend also writes the serial traffic to `artifacts/serial.log`.
+
+The Unix socket is not exposed as a host TCP port. `make serial-log` follows the
+saved log without creating an interactive console connection.
+
 ## Filesystem strategy on Windows
 
 On Windows, keep the repository in the Ubuntu WSL filesystem instead of `/mnt/c`. QCOW2 disk I/O is faster there, and Windows editors can still open the files through WSL.

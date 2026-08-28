@@ -47,7 +47,7 @@ Start the VM:
 make vm-start
 ```
 
-### Side quest: watch the serial console
+### Side quest: attach to the serial console
 
 Open a second WSL terminal in the repository:
 
@@ -56,7 +56,31 @@ cd ~/src/ubuntu-kernel-debug-lab
 make serial
 ```
 
-Leave it open while the VM boots. `make serial` follows the QEMU serial output written to `artifacts/serial.log`. It is useful when SSH is not ready or the guest kernel has failed.
+Leave it open while the VM boots. This is a bidirectional serial connection to
+the guest `ttyS0`, not a log viewer. QEMU exposes the serial device through a
+Unix socket and records the same channel in `artifacts/serial.log`.
+
+The disposable guest uses serial autologin for the `lab` user. This avoids
+storing a reusable password in the repository. A production serial console
+should use the normal authentication policy for that system.
+
+Once the shell is available, try:
+
+```bash
+hostname
+whoami
+tty
+uname -r
+```
+
+The terminal should report `/dev/ttyS0`. Press `Ctrl+]` to disconnect from the
+serial console without stopping the VM.
+
+To follow the retained serial evidence without attaching interactively:
+
+```bash
+make serial-log
+```
 
 Back in the first terminal, wait for provisioning to finish:
 
@@ -93,6 +117,8 @@ lspci
 5. Why can the QEMU VM be safely panicked while Windows, WSL2 and the Docker controller remain alive?
 6. Why does Windows use TCG in v0.1 while native Linux may use KVM?
 7. Why does this lab pin the guest kernel instead of always booting the newest package?
+8. What can the serial console show when SSH is unavailable?
+9. Why does the lab keep a serial log as well as an interactive console?
 
 ## Success criteria
 

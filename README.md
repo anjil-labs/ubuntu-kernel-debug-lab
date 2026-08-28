@@ -177,10 +177,18 @@ Open a guest shell:
 make vm-shell
 ```
 
-Follow the serial console evidence from another WSL terminal:
+Attach to the interactive serial console from another WSL terminal:
 
 ```bash
 make serial
+```
+
+Press `Ctrl+]` to disconnect from the serial console without stopping the VM.
+QEMU also keeps the serial traffic in `artifacts/serial.log`. Follow that file
+without attaching interactively with:
+
+```bash
+make serial-log
 ```
 
 ## First destructive exercise
@@ -250,7 +258,7 @@ make vm-wait
 |---|---|---|
 | 00 | Environment and isolation boundaries | implemented |
 | 01 | Panic anatomy | implemented |
-| 02 | Serial console evidence | implemented |
+| 02 | Interactive serial console and retained evidence | implemented |
 | 03 | Controlled Magic SysRq panic | implemented |
 | 04 | kdump architecture and configuration | validated on Windows/WSL2 |
 | 05 | `vmcore` + `crash` analysis | in progress |
@@ -271,6 +279,7 @@ make vm-start
 make vm-wait
 make vm-shell
 make serial
+make serial-log
 make verify
 make panic
 make collect
@@ -334,7 +343,8 @@ make setup            controller/image/overlay created
 make vm-start         QEMU starts with TCG
 make vm-wait          Ubuntu cloud-init completes
 make verify           guest tooling checks pass
-make serial           serial output is visible
+make serial           interactive ttyS0 console is available
+make serial-log       persistent serial evidence is available
 make panic            only the guest panics
                       Windows + WSL + Docker remain healthy
 kdump capture kernel  saves panic dmesg + memory dump

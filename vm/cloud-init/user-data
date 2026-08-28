@@ -46,6 +46,13 @@ write_files:
       kernel.sysrq = 1
       # Reboot after a panic so the next exercise can inspect the saved evidence.
       kernel.panic = 10
+  - path: /etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf
+    permissions: '0644'
+    content: |
+      # Lab only: allow console access without storing a reusable password.
+      [Service]
+      ExecStart=
+      ExecStart=-/sbin/agetty --autologin lab --noclear ttyS0 115200 vt100
   - path: /etc/default/grub.d/98-kernel-debug-lab-kernel.cfg
     permissions: '0644'
     content: |
@@ -61,6 +68,9 @@ write_files:
 
 runcmd:
   - [sysctl, --system]
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, serial-getty@ttyS0.service]
+  - [systemctl, restart, serial-getty@ttyS0.service]
   - [update-grub]
   - [mkdir, -p, /home/lab/lab]
   - [chown, -R, "lab:lab", /home/lab/lab]

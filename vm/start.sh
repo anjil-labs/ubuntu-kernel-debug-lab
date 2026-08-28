@@ -18,6 +18,7 @@ state_dir="$root_dir/.state"
 overlay="$root_dir/vm/images/overlays/kernel-lab.qcow2"
 seed="$root_dir/vm/cloud-init/seed.img"
 serial_log="$root_dir/artifacts/serial.log"
+serial_socket="$state_dir/qemu-serial.sock"
 pidfile="$state_dir/qemu.pid"
 monitor="$state_dir/qemu-monitor.sock"
 memory=${VM_MEMORY_MB:-4096}
@@ -45,7 +46,7 @@ for required in "$overlay" "$seed"; do
     fi
 done
 
-rm -f "$pidfile" "$monitor"
+rm -f "$pidfile" "$monitor" "$serial_socket"
 touch "$serial_log"
 
 # Use the acceleration mode selected by compose.sh.
@@ -77,8 +78,10 @@ log_debug "Guest CPUs [$cpus]"
 log_debug "Overlay [$overlay]"
 log_debug "Seed [$seed]"
 log_debug "Serial log [$serial_log]"
+log_debug "Serial socket [$serial_socket]"
 
 # Let QEMU daemonize itself so startup errors are returned to make vm-start.
+# A socket keeps ttyS0 interactive while the chardev logfile retains the stream.
 qemu-system-x86_64 \
     "${qemu_accel[@]}" \
     -machine q35 \
@@ -89,7 +92,8 @@ qemu-system-x86_64 \
     -netdev user,id=net0,hostfwd=tcp:0.0.0.0:2222-:22 \
     -device virtio-net-pci,netdev=net0 \
     -display none \
-    -serial "file:$serial_log" \
+    -chardev "socket,id=serial0,path=$serial_socket,server=on,wait=off,logfile=$serial_log,logappend=on" \
+    -serial chardev:serial0 \
     -monitor "unix:$monitor,server=on,wait=off" \
     -pidfile "$pidfile" \
     -daemonize

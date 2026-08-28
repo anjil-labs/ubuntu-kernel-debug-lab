@@ -6,7 +6,7 @@
 SHELL := /bin/bash
 COMPOSE := ./scripts/compose.sh
 
-.PHONY: help preflight doctor build setup controller-up controller-down vm-start vm-stop vm-wait vm-shell vm-status vm-reset vm-reboot serial panic collect verify kdump-configure module-build module-panic lint clean
+.PHONY: help preflight doctor build setup controller-up controller-down vm-start vm-stop vm-wait vm-shell vm-status vm-reset vm-reboot serial serial-log panic collect verify kdump-configure module-build module-panic lint clean
 
 help:
 	@printf '%s\n' \
@@ -19,7 +19,8 @@ help:
 	  '  make vm-start          Start the disposable QEMU guest' \
 	  '  make vm-wait           Wait for SSH, cloud-init and pinned kernel' \
 	  '  make vm-shell          Open an SSH shell in the guest' \
-	  '  make serial            Follow the persistent serial log' \
+	  '  make serial            Attach to the interactive guest serial console' \
+	  '  make serial-log        Follow the persistent serial log' \
 	  '  make verify            Verify the provisioned lab environment' \
 	  '  make panic             Panic ONLY the disposable guest' \
 	  '  make collect           Collect supporting serial/previous-boot evidence' \
@@ -77,6 +78,9 @@ vm-reboot:
 	$(COMPOSE) exec -T lab-controller ./scripts/guest.sh 'sudo reboot' || true
 
 serial:
+	$(COMPOSE) exec lab-controller ./scripts/serial-console.sh
+
+serial-log:
 	tail -F artifacts/serial.log
 
 panic:

@@ -160,11 +160,20 @@ make vm-wait
 make verify
 ```
 
-Open a second WSL terminal:
+Open a second WSL terminal and attach to the guest serial console:
 
 ```bash
 cd ~/src/ubuntu-kernel-debug-lab
 make serial
+```
+
+The serial terminal is interactive once the guest reaches the serial getty.
+Press `Ctrl+]` to disconnect without stopping the VM.
+
+Use this when only the retained output is needed:
+
+```bash
+make serial-log
 ```
 
 Then, only after reading Lab 03:
@@ -214,10 +223,11 @@ Check progress:
 
 ```bash
 make vm-status
-tail -n 200 artifacts/serial.log
+make serial-log
 ```
 
-If QEMU is booting and cloud-init is still moving, let it finish before resetting the VM.
+`make serial-log` can be stopped with `Ctrl+C`. If QEMU is booting and cloud-init
+is still moving, let it finish before resetting the VM.
 
 ### Port 2222 is already in use on Windows
 

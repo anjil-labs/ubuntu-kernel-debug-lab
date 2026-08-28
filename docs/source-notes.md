@@ -12,6 +12,20 @@ Source:
 
 - https://oneuptime.com/blog/post/2026-03-02-how-to-debug-kernel-panics-on-ubuntu/view
 
+## Serial console
+
+OneUptime's serial console guide describes connecting to a physical serial
+device with tools such as `screen` or `minicom`. The equivalent here is an
+emulated QEMU serial port. A Unix socket provides the interactive path and QEMU
+keeps a persistent log of the character stream.
+
+The QEMU character device documentation is the reference for the socket and
+logging behaviour. systemd documentation is the reference for the serial getty.
+
+- https://oneuptime.com/blog/post/2026-03-02-how-to-configure-serial-console-access-on-ubuntu/view
+- https://www.qemu.org/docs/master/system/invocation.html
+- https://manpages.ubuntu.com/manpages/noble/man8/systemd-getty-generator.8.html
+
 ## kdump and Linux kernel behaviour
 
 The kdump explanations and exercises are checked against Ubuntu Server and upstream Linux kernel documentation. These are the preferred sources where a tutorial or blog differs from current kernel behaviour.
