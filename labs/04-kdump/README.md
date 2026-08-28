@@ -28,8 +28,15 @@ kdump/makedumpfile writes crash evidence
 make kdump-configure
 make vm-reboot
 make vm-wait
+make verify
 make vm-shell
 ```
+
+`make verify` checks that the pinned lab kernel is still running after the
+kdump configuration reboot.
+
+Kernel selection and kdump boot arguments use separate GRUB configuration
+files. This prevents one setting from overwriting the other.
 
 Inside the guest:
 
@@ -47,4 +54,9 @@ Once those checks pass, repeat the controlled panic from Lab 03 and inspect `/va
 
 ## Success criteria
 
-A panic creates evidence for later analysis. Dump filenames vary with the Ubuntu/kdump setup, so the exercise finds the files instead of assuming one fixed path.
+The pinned lab kernel must still be running and crashkernel memory must be
+reserved. kdump must report itself ready.
+
+A panic should then create evidence for later analysis. Dump filenames vary
+with the Ubuntu/kdump setup, so the exercise finds the files instead of
+assuming one fixed path.

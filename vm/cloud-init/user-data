@@ -46,10 +46,10 @@ write_files:
       kernel.sysrq = 1
       # Reboot after a panic so the next exercise can inspect the saved evidence.
       kernel.panic = 10
-  - path: /etc/default/grub.d/99-kernel-debug-lab.cfg
+  - path: /etc/default/grub.d/98-kernel-debug-lab-kernel.cfg
     permissions: '0644'
     content: |
-      # Keep later reboots on the kernel used for the crash-analysis labs.
+      # Select the kernel used for crash analysis and matching debug symbols.
       GRUB_DEFAULT="Advanced options for Ubuntu>Ubuntu, with Linux __LAB_KERNEL_RELEASE__"
   - path: /etc/motd
     permissions: '0644'

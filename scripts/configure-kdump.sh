@@ -21,7 +21,8 @@ log_info "Configuring crashkernel memory and kdump in the guest"
 "$guest" 'sudo bash -s' <<'GUEST_SCRIPT'
 set -euo pipefail
 
-cat >/etc/default/grub.d/99-kernel-debug-lab.cfg <<'EOF_GRUB'
+# Keep kdump boot arguments separate from the file that selects the lab kernel.
+cat >/etc/default/grub.d/99-kernel-debug-lab-kdump.cfg <<'EOF_GRUB'
 # Keep the serial console during a crash and reserve memory for kdump.
 GRUB_CMDLINE_LINUX_DEFAULT="crashkernel=512M console=ttyS0,115200n8 sysrq_always_enabled=1"
 EOF_GRUB
