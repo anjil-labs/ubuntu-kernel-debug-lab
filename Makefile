@@ -5,6 +5,7 @@
 
 SHELL := /bin/bash
 COMPOSE := ./scripts/compose.sh
+CRASH_LAB ?= lab05
 
 .PHONY: help preflight doctor build setup controller-up controller-down vm-start vm-stop vm-wait vm-shell vm-status vm-reset vm-reboot serial serial-log panic collect symbols verify kdump-configure module-build module-panic lint clean
 
@@ -90,7 +91,7 @@ panic:
 	$(COMPOSE) exec -T lab-controller ./scripts/trigger-panic.sh
 
 collect:
-	$(COMPOSE) exec -T lab-controller ./scripts/collect-crash.sh
+	$(COMPOSE) exec -T -e CRASH_LAB=$(CRASH_LAB) lab-controller ./scripts/collect-crash.sh
 
 symbols: controller-up
 	$(COMPOSE) exec -T -u root lab-controller apt-get update

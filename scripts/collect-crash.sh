@@ -16,10 +16,19 @@ enable_script_trace "collect-crash.sh"
 
 guest="$root_dir/scripts/guest.sh"
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
-out="$root_dir/artifacts/lab05/$timestamp"
+crash_lab="${CRASH_LAB:-lab05}"
+
+# Keep the lab name predictable before using it in an artifact path.
+if [[ ! "$crash_lab" =~ ^lab[0-9]{2}$ ]]; then
+    log_error "Invalid crash lab [$crash_lab]. Expected [labNN]"
+    exit 1
+fi
+
+out="$root_dir/artifacts/$crash_lab/$timestamp"
 serial_log="$root_dir/artifacts/serial.log"
 expected_kernel="${LAB_KERNEL_RELEASE:-6.8.0-124-generic}"
 
+log_info "Crash artifact lab [$crash_lab]"
 log_info "Creating crash evidence directory [$out]"
 mkdir -p "$out"
 
