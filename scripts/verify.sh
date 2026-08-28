@@ -4,7 +4,7 @@
 # Copyright (c) 2026 Anjil Alyas
 # Author: Anjil Alyas
 #
-# Check the provisioned guest has the tools and settings needed by the labs.
+# Check the guest and controller have the tools and settings needed by the labs.
 
 set -euo pipefail
 
@@ -43,14 +43,19 @@ log_info "Verifying Magic SysRq"
 "$guest" 'test "$(cat /proc/sys/kernel/sysrq)" != "0"'
 log_info "Magic SysRq [PASS]"
 
-log_info "Verifying build toolchain"
+log_info "Verifying guest build toolchain"
 "$guest" 'command -v make >/dev/null && command -v gcc >/dev/null'
-log_info "Build toolchain [PASS]"
+log_info "Guest build toolchain [PASS]"
 
-log_info "Verifying kdump tooling"
+log_info "Verifying guest kdump tooling"
 "$guest" 'command -v kdump-config >/dev/null'
-log_info "kdump tooling [PASS]"
+log_info "Guest kdump tooling [PASS]"
 
-log_info "Verifying crash utility"
-"$guest" 'command -v crash >/dev/null'
-log_info "crash utility [PASS]"
+log_info "Verifying controller analysis tooling"
+for tool in makedumpfile crash readelf nm objdump addr2line; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        log_error "Controller analysis tool not found [$tool]"
+        exit 1
+    fi
+done
+log_info "Controller analysis tooling [PASS]"

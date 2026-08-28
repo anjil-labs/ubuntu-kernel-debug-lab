@@ -6,7 +6,7 @@
 SHELL := /bin/bash
 COMPOSE := ./scripts/compose.sh
 
-.PHONY: help preflight doctor build setup controller-up controller-down vm-start vm-stop vm-wait vm-shell vm-status vm-reset vm-reboot serial serial-log panic collect verify kdump-configure module-build module-panic lint clean
+.PHONY: help preflight doctor build setup controller-up controller-down vm-start vm-stop vm-wait vm-shell vm-status vm-reset vm-reboot serial serial-log panic collect symbols verify kdump-configure module-build module-panic lint clean
 
 help:
 	@printf '%s\n' \
@@ -23,7 +23,8 @@ help:
 	  '  make serial-log        Follow the persistent serial log' \
 	  '  make verify            Verify the provisioned lab environment' \
 	  '  make panic             Panic ONLY the disposable guest' \
-	  '  make collect           Collect supporting serial/previous-boot evidence' \
+	  '  make collect           Export the newest kdump and supporting crash evidence' \
+	  '  make symbols           Download and verify matching kernel debug symbols' \
 	  '  make kdump-configure   Configure crashkernel + kdump in the guest' \
 	  '  make module-build      Build the teaching kernel module in the guest' \
 	  '  make module-panic      Panic via the teaching kernel module' \
@@ -81,13 +82,19 @@ serial:
 	$(COMPOSE) exec lab-controller ./scripts/serial-console.sh
 
 serial-log:
-	tail -F artifacts/serial.log
+	@echo '[Info] Following serial log [artifacts/serial.log]'
+	@echo '[Info] Press [Ctrl+C] to stop'
+	tail -n +1 -F artifacts/serial.log
 
 panic:
 	$(COMPOSE) exec -T lab-controller ./scripts/trigger-panic.sh
 
 collect:
 	$(COMPOSE) exec -T lab-controller ./scripts/collect-crash.sh
+
+symbols: controller-up
+	$(COMPOSE) exec -T -u root lab-controller apt-get update
+	$(COMPOSE) exec -T lab-controller ./scripts/get-debug-symbols.sh
 
 verify:
 	$(COMPOSE) exec -T lab-controller ./scripts/verify.sh

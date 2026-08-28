@@ -32,6 +32,16 @@ The kdump explanations and exercises are checked against Ubuntu Server and upstr
 
 - https://documentation.ubuntu.com/server/how-to/software/kernel-crash-dump/
 - https://docs.kernel.org/admin-guide/kdump/kdump.html
+- https://manpages.ubuntu.com/manpages/noble/man8/makedumpfile.8.html
+
+## Debug symbols and crash analysis
+
+Ubuntu's debug symbol documentation is the reference for the `ddebs.ubuntu.com`
+repository and `-dbgsym` packages. The `crash` manual is the command reference
+for post-mortem analysis.
+
+- https://wiki.ubuntu.com/Debug%20Symbol%20Packages
+- https://manpages.ubuntu.com/manpages/noble/man8/crash.8.html
 
 ## Host and virtualisation setup
 

@@ -38,3 +38,20 @@ A memory dump contains addresses and kernel data structures. Useful crash
 analysis requires symbols that match the exact kernel build that created the
 dump. Mixing a `vmcore` with a different `vmlinux` can produce misleading or
 unusable analysis.
+
+## Flattened and analysis-ready dumps
+
+Ubuntu `kdump-tools` may use `makedumpfile -F` while saving a crash. `-F`
+produces a flattened stream intended for transport rather than direct analysis.
+The file can still contain a compressed and filtered kdump image. The
+flattened wrapper must be rearranged first.
+
+The equivalent manual conversion is:
+
+```bash
+makedumpfile -R vmcore < dump.<timestamp>
+```
+
+The lab performs that conversion in the controller after exporting the original
+dump from the guest. Both files are retained. This keeps the original crash
+evidence and provides a separate `vmcore` for analysis.

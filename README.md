@@ -218,7 +218,7 @@ Inspect:
 
 ```text
 artifacts/serial.log
-artifacts/<timestamp>/
+artifacts/lab05/<collection-timestamp>/
 ```
 
 ## kdump milestone
@@ -261,12 +261,14 @@ make vm-wait
 | 02 | Interactive serial console and retained evidence | implemented |
 | 03 | Controlled Magic SysRq panic | implemented |
 | 04 | kdump architecture and configuration | validated on Windows/WSL2 |
-| 05 | `vmcore` + `crash` analysis | in progress |
-| 06 | Faulty kernel module | implemented |
-| 07 | Symbol and source line decoding | planned |
-| 08 | Boot/root filesystem failure | planned |
-| 09 | Driver/module investigation | planned |
-| 10 | Incident challenge | planned |
+| 05 | First `crash` analysis with exact matching symbols | manual workflow validated on Windows/WSL2 |
+| 06 | Deterministic panic module | implemented |
+| 07 | Module symbols and source correlation | planned |
+| 08 | Misc character driver | planned |
+| 09 | Minimal synthetic platform driver | planned |
+| 10 | Dynamic fault-path module | planned |
+| 11 | Boot/root filesystem failure | planned |
+| 12 | Incident challenge | planned |
 
 ## Useful targets
 
@@ -283,6 +285,7 @@ make serial-log
 make verify
 make panic
 make collect
+make symbols
 make kdump-configure
 make module-build
 make module-panic
@@ -328,9 +331,9 @@ Normal GitHub Actions check the shell scripts, Compose file, Windows helper and 
 - A repository stored under `/mnt/c` or another Windows mounted filesystem may suffer additional I/O overhead. The supported Windows test path is the WSL Linux filesystem
 - Cloud images and Ubuntu package repositories are external dependencies. The base image itself is verified by checksum. Guest package installation is not pinned to a package snapshot yet
 - `kdump` behaviour depends on the exact Ubuntu kernel and available memory. Check readiness instead of assuming it
-- Matching Ubuntu debug symbols for arbitrary kernel updates is not automated yet. That is the next step before the `crash` lab is complete
-- Windows/WSL2 is the primary target. Host preflight, Docker controller build, Ubuntu image verification, QEMU/TCG guest boot, cloud-init readiness, SSH management, controlled panic, kdump capture, recovery boot and guest verification have all been exercised successfully on Windows 11
-- `make collect` currently records the crash file index and supporting logs. It does not yet export the actual kdump memory image from `/var/crash`. That is the next collection improvement before the `crash` lab is considered complete
+- Ubuntu debug packages are an external dependency and are large. Lab 05 verifies the exact package version before analysis and keeps the downloaded `.ddeb` under ignored artifacts
+- Windows/WSL2 is the primary target. Host preflight, Docker controller build, Ubuntu image verification, QEMU/TCG guest boot, cloud-init readiness, SSH management, controlled panic, kdump capture, recovery boot and the manual Lab 05 crash-analysis workflow have all been exercised successfully on Windows 11
+- `make symbols` and the new Lab 05 artifact path still need a clean-controller regression after this consolidation change
 
 ## Windows v0.1 acceptance path
 
@@ -350,7 +353,8 @@ make panic            only the guest panics
 kdump capture kernel  saves panic dmesg + memory dump
 guest reboots
 make vm-wait          guest becomes reachable again
-make collect          supporting panic evidence is retained
+make collect          original dump + analysis vmcore are retained
+make symbols          exact matching vmlinux is prepared
 ```
 
 If a step fails, capture:
@@ -365,12 +369,12 @@ If a later run fails, capture the evidence first. The commands above help separa
 
 ## Roadmap
 
-1. Export the captured kdump memory image and metadata from the guest into the lab artifacts
-2. Automate matching debug symbol discovery without silently accepting version mismatch
-3. Implement `vmcore` analysis with `crash`
-4. Add symbol and source line decoding exercises for `panic_lab.ko`
-5. Add controlled boot/rootfs failure scenarios
-6. Add a small virtual device driver exercise
+1. Complete the deterministic `panic_lab.ko` workflow and module source correlation
+2. Add a misc character driver using `/dev/kernel_lab` and `file_operations`
+3. Add a minimal synthetic platform driver to show device/driver matching, `probe()` and `remove()`
+4. Add the dynamic fault-path module with bounded random call chains and multiple controlled fault types
+5. Add a controlled boot/root filesystem failure exercise
+6. Finish with an incident challenge that reuses the earlier tools without giving away the diagnosis
 7. Investigate optional Windows acceleration only after the TCG path remains stable
 8. Add an ARM64 QEMU `virt` variant after the x86-64 path is stable
 
