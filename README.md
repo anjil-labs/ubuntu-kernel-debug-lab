@@ -266,7 +266,7 @@ make vm-wait
 | 07 | Module symbols and source correlation | implemented |
 | 08 | Misc character driver registration and file lifecycle | implemented |
 | 09 | Misc character driver read path | implemented |
-| 10 | Misc character driver write path | planned |
+| 10 | Misc character driver write path | implemented |
 | 11 | Minimal synthetic platform driver | planned |
 | 12 | Dynamic fault-path module | planned |
 | 13 | Boot/root filesystem failure | planned |
@@ -297,6 +297,9 @@ make driver-unload MODULE=kernel_lab08
 make driver-build MODULE=kernel_lab09
 make driver-load MODULE=kernel_lab09
 make driver-unload MODULE=kernel_lab09
+make driver-build MODULE=kernel_lab10
+make driver-load MODULE=kernel_lab10
+make driver-unload MODULE=kernel_lab10
 make vm-reboot
 make vm-reset
 make vm-stop
@@ -342,6 +345,7 @@ Normal GitHub Actions check the shell scripts, Compose file, Windows helper and 
 - Ubuntu debug packages are an external dependency and are large. Matching packages are verified by exact kernel package version and kept in the shared `artifacts/symbols` cache
 - Windows/WSL2 is the primary target. Host preflight, Docker controller build, Ubuntu image verification, QEMU/TCG guest boot, cloud-init readiness, SSH management, controlled panic, kdump capture, recovery boot and the manual Lab 05 crash-analysis workflow have all been exercised successfully on Windows 11
 - The Lab 05 collection and `make symbols` workflows have been regression tested after recreating the controller and clearing the symbol cache
+- The Lab 10 training driver uses a shared mutable buffer without locking. Concurrent readers and writers are outside the lab's current correctness boundary
 
 ## Windows v0.1 acceptance path
 
@@ -377,13 +381,12 @@ If a later run fails, capture the evidence first. The commands above help separa
 
 ## Roadmap
 
-1. Add Lab 10 as a separate `/dev/kernel_lab` source snapshot with `.write`, `copy_from_user()` and bounded mutable driver state
-2. Add a minimal synthetic platform driver to show device/driver matching, `probe()` and `remove()`
-3. Add the dynamic fault-path module with bounded random call chains and multiple controlled fault types
-4. Add a controlled boot/root filesystem failure exercise
-5. Finish with an incident challenge that reuses the earlier tools without giving away the diagnosis
-6. Investigate optional Windows acceleration only after the TCG path remains stable
-7. Add an ARM64 QEMU `virt` variant after the x86-64 path is stable
+1. Add a minimal synthetic platform driver to show device/driver matching, `probe()` and `remove()`
+2. Add the dynamic fault-path module with bounded random call chains and multiple controlled fault types
+3. Add a controlled boot/root filesystem failure exercise
+4. Finish with an incident challenge that reuses the earlier tools without giving away the diagnosis
+5. Investigate optional Windows acceleration only after the TCG path remains stable
+6. Add an ARM64 QEMU `virt` variant after the x86-64 path is stable
 
 ## References
 

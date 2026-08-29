@@ -123,6 +123,22 @@ Short notes from setup and debugging work. These are kept where a finding change
 - Used `strace` to correlate user space `read()` calls with the driver callback and the final zero-length read at EOF
 - Kept `.write` out of Lab 09 so `copy_from_user()`, bounded mutable state and the resulting concurrency considerations can be introduced separately in Lab 10
 
+## 29 August 2026 - Lab 10 character driver write path
+
+- Created `modules/kernel_lab10` as a separate source snapshot so Labs 08 and 09 remain reproducible
+- Kept the loaded module and device identities as `kernel_lab` and `/dev/kernel_lab` while using `MODULE_DESCRIPTION` and registration logging to identify the Lab 10 source version
+- Added `.write` to `struct file_operations` and used `copy_from_user()` to transfer bytes from user space into a fixed 128-byte kernel buffer
+- Changed the Lab 09 fixed read message into bounded mutable driver state while preserving the existing read path
+- Defined writes through a fresh open as replacement of the current logical contents
+- Defined subsequent writes through the same open file as continuation from the current file offset
+- Verified normal write/read behaviour and confirmed two writes through one file descriptor produced the combined value `abcdef`
+- Verified a fresh open followed by a write of `XY` replaced the previous logical contents rather than leaving trailing bytes
+- An initial oversized-write implementation returned a 128-byte short write but treated the 72-byte userspace retry as a new replacement write, leaving only 72 bytes in the driver buffer
+- Used `strace` to show `tee` correctly retried the remaining 72 bytes after the short write
+- Made the write path offset aware so a 200-byte request stores 128 bytes, advances the file offset to the end of the buffer and returns `-ENOSPC` when userspace retries the remaining 72 bytes
+- Verified the corrected oversized path with `strace`, a non-zero `tee` exit status, a 128-byte read-back and the kernel log warning that the driver buffer was full
+- Kept the shared mutable buffer unsynchronised in this lab. Concurrent read/write correctness remains a documented limitation rather than introducing locking into the user/kernel copy exercise
+
 ## Current follow up
-- TODO: Add Lab 10 with a `.write` callback, `copy_from_user()` and bounded mutable driver state
+- TODO: Add Lab 11 with a minimal synthetic platform driver showing device/driver matching, `probe()` and `remove()`
 - TODO: Test KVM through Docker Desktop later. Keep TCG as the Windows path until KVM has been tested properly
