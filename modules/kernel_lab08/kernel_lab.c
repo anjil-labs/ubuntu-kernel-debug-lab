@@ -12,12 +12,13 @@
 #include <linux/miscdevice.h>
 #include <linux/module.h>
 
+#define KERNEL_LAB_ID "kernel_lab08"
+
 /**
  * @brief Handle a user space open of /dev/kernel_lab.
  *
- * The first version of the driver only traces open and release. Read and write
- * callbacks are added later so each part of struct file_operations can be seen
- * separately.
+ * This version of the driver traces open and release. Read and write callbacks
+ * are left unsupported so the missing-operation behaviour can be observed.
  *
  * @param inode VFS inode associated with the device node.
  * @param file Open file instance created by the VFS.
@@ -52,7 +53,7 @@ static int kernel_lab_release(struct inode *inode, struct file *file)
 
 /*
  * The VFS reaches driver callbacks through this table of function pointers.
- * Only open and release are implemented in the first exercise.
+ * Only open and release are implemented in this Lab 08 version.
  */
 static const struct file_operations kernel_lab_fops = {
 	.owner = THIS_MODULE,
@@ -87,8 +88,8 @@ static int __init kernel_lab_init(void)
 		return rc;
 	}
 
-	pr_info("[Info] Registered misc device [/dev/%s] [minor=%d]\n",
-		kernel_lab_device.name, kernel_lab_device.minor);
+	pr_info("[Info] Registered misc device [/dev/%s] [minor=%d] [module=%s]\n",
+		kernel_lab_device.name, kernel_lab_device.minor, KERNEL_LAB_ID);
 	pr_debug("[Debug] [<< Exiting kernel_lab.%s()] [rc=0]\n", __func__);
 
 	return 0;
@@ -102,7 +103,8 @@ static void __exit kernel_lab_exit(void)
 	pr_debug("[Debug] [>> Entering kernel_lab.%s()]\n", __func__);
 
 	misc_deregister(&kernel_lab_device);
-	pr_info("[Info] Deregistered misc device [/dev/kernel_lab]\n");
+	pr_info("[Info] Deregistered misc device [/dev/%s] [module=%s]\n",
+		kernel_lab_device.name, KERNEL_LAB_ID);
 
 	pr_debug("[Debug] [<< Exiting kernel_lab.%s()]\n", __func__);
 }
@@ -112,4 +114,4 @@ module_exit(kernel_lab_exit);
 
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("Anjil Alyas");
-MODULE_DESCRIPTION("Misc character driver for the kernel debugging lab");
+MODULE_DESCRIPTION("Lab 08 misc character driver registration, open and release");

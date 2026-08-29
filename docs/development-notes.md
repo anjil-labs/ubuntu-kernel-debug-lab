@@ -80,15 +80,15 @@ Short notes from setup and debugging work. These are kept where a finding change
 - The guest build path recorded in DWARF differs from the controller source path, so source interleaving is not required for the main workflow
 - `readelf --debug-dump=decodedline` printed `Warning: Corrupt file name list` while still decoding useful line entries. The warning is recorded rather than treated as a source-correlation failure
 
-## 29 August 2026 - Lab 08 misc character driver phase 1
+## 29 August 2026 - Lab 08 misc character driver
 
 - Added `kernel_lab.ko` as a small misc character driver exposing `/dev/kernel_lab`
-- Kept phase 1 limited to device registration, `open()` and `release()` so each kernel interface could be observed before adding data transfer
+- Kept Lab 08 limited to device registration, `open()` and `release()` so the unsupported read behaviour remains a reproducible baseline
 - Built the module inside the guest against the running `6.8.0-124-generic` kernel. The module vermagic matched the running kernel
 - Loaded the module and confirmed it through `lsmod` and `/sys/module/kernel_lab`
 - Confirmed `/dev/kernel_lab` was created as a character device and its dynamically allocated minor matched the entry in `/proc/misc`
 - Used a shell file descriptor and `strace` to correlate a user space `openat()` and `close()` with the driver's `open()` and `release()` callbacks
-- Tested a read before adding a `.read` callback. `read()` returned `EINVAL`, which provides a baseline for the next phase
+- Tested a read without a `.read` callback. `read()` returned `EINVAL`, providing the baseline for the separate Lab 09 read/write exercise
 - Unloaded the module and confirmed the module, device node and `/proc/misc` registration were removed
 - Recreated the Docker controller after an OCI mount namespace error. The existing QEMU guest and pinned kernel remained valid, so a full lab rebuild was not required
 
@@ -102,6 +102,15 @@ Short notes from setup and debugging work. These are kept where a finding change
 - Moved the kernel symbol cache to `artifacts/symbols/<kernel-package-version>` so crash evidence remains lab specific while symbols remain shared by kernel build
 - Updated `make symbols` to accept the same `CRASH_LAB` selector as `make collect`
 
+## 29 August 2026 - versioned misc driver source
+
+- Preserved the Lab 08 misc driver source under `modules/kernel_lab08` so later labs do not change an earlier exercise
+- Kept the loaded module and device identities as `kernel_lab` and `/dev/kernel_lab` because later labs evolve the same driver
+- Added `MODULE=kernel_lab08` source selection for the shared misc driver build/load helpers without coupling it to `CRASH_LAB` artifact selection
+- Added `MODULE_DESCRIPTION` and registration/deregistration log identity so the source version can be distinguished during inspection
+- Changed an already loaded `kernel_lab` from warning/success to an error before loading another source version
+- Kept Lab 08 complete as the registration/open/release baseline. Lab 09 will use a separate module source directory for read/write data transfer
+
 ## Current follow up
-- TODO: Complete Lab 08 with read/write callbacks and the user/kernel memory transfer exercises
+- TODO: Add Lab 09 with read/write callbacks and the user/kernel memory transfer exercises
 - TODO: Test KVM through Docker Desktop later. Keep TCG as the Windows path until KVM has been tested properly

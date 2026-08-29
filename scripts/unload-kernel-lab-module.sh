@@ -15,6 +15,13 @@ source "$root_dir/scripts/lib-log.sh"
 enable_script_trace "unload-kernel-lab-module.sh"
 
 guest="$root_dir/scripts/guest.sh"
+module_folder="${MODULE:-kernel_lab08}"
+
+# MODULE is retained on unload so the public build/load/unload interface matches.
+if [[ ! "$module_folder" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    log_error "Invalid module folder [$module_folder]"
+    exit 1
+fi
 
 identity=$("$guest" '
 hostname
@@ -31,7 +38,7 @@ if ! "$guest" 'test -d /sys/module/kernel_lab'; then
     exit 0
 fi
 
-log_info "Unloading kernel module [kernel_lab]"
+log_info "Unloading kernel module [kernel_lab] requested for [$module_folder]"
 "$guest" 'sudo rmmod kernel_lab'
 
 log_info "Kernel module [kernel_lab] unloaded"

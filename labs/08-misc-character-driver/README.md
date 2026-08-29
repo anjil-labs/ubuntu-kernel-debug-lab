@@ -3,9 +3,9 @@
 Lab 08 moves from a module whose only purpose is to panic the guest to a small
 driver that exposes a real user space interface.
 
-The first part covers device registration, `open()` and `release()`. Read and
-write support comes next. Keeping the first step small makes the path through
-the kernel easier to see.
+Lab 08 covers device registration, `open()` and `release()`. Read and write
+callbacks remain unsupported so the behaviour of an incomplete
+`file_operations` table can be observed before Lab 09 adds data transfer.
 
 ## Goal
 
@@ -24,7 +24,7 @@ The main concepts are:
 - driver `open()` and `release()` callbacks
 - module registration and cleanup
 
-No crash is triggered in this part of the lab.
+No crash is triggered in this lab.
 
 ## Kernel module and kernel driver
 
@@ -100,7 +100,7 @@ struct file_operations
     +-- maps file operations to driver callbacks
 ```
 
-In this first version, the operations table contains only `open` and
+In the Lab 08 version, the operations table contains only `open` and
 `release`:
 
 ```c
@@ -126,7 +126,7 @@ directly into the kernel rather than supplied as a loadable module.
 Open:
 
 ```text
-modules/kernel_lab/kernel_lab.c
+modules/kernel_lab08/kernel_lab.c
 ```
 
 There are three pieces to identify before running anything.
@@ -158,7 +158,7 @@ static const struct file_operations kernel_lab_fops = {
 `struct file_operations` is an interface between the VFS and a character
 driver. Its members are function pointers.
 
-The relationship in this first version is:
+The relationship in the Lab 08 version is:
 
 ```text
 user space open()
@@ -227,8 +227,7 @@ make vm-wait
 Build the module from the controller:
 
 ```bash
-./scripts/compose.sh exec -T lab-controller \
-    ./scripts/build-kernel-lab-module.sh
+make driver-build MODULE=kernel_lab08
 ```
 
 The build occurs inside the guest so it uses the headers for the exact running
@@ -249,8 +248,7 @@ kernel.
 ## 3. Load the driver
 
 ```bash
-./scripts/compose.sh exec -T lab-controller \
-    ./scripts/load-kernel-lab-module.sh
+make driver-load MODULE=kernel_lab08
 ```
 
 This should return normally. Unlike `panic_lab.ko`, this module is not intended
@@ -422,10 +420,8 @@ callback.
 
 ## 8. What happens when the device is read?
 
-The read callback remains absent in phase 1.
-
-Before running the read test, consider what should happen when this version of the driver is asked
-to perform an operation that is not present in `kernel_lab_fops`.
+This version has no read callback. A read therefore provides a useful baseline
+for an operation that is not present in `kernel_lab_fops`.
 
 Then try:
 
@@ -440,15 +436,15 @@ Registering a character device does not automatically give it useful read or
 write behaviour. The driver supplies the
 operations it supports through `struct file_operations`.
 
-The next phase adds those callbacks and compares the behaviour.
+Lab 09 adds read and write callbacks and compares the resulting behaviour with
+this baseline.
 
 ## 9. Unload the driver
 
 Exit the guest shell and run:
 
 ```bash
-./scripts/compose.sh exec -T lab-controller \
-    ./scripts/unload-kernel-lab-module.sh
+make driver-unload MODULE=kernel_lab08
 ```
 
 Return to the guest and check:
@@ -518,11 +514,11 @@ misc_deregister(&kernel_lab_device)
 7. What are the roles of `struct inode` and `struct file` in the open callback?
 8. What does `.owner = THIS_MODULE` associate with the file operations?
 9. Why must the device be deregistered on module unload?
-10. Why are read and write left out of this first version?
+10. Why are read and write left out of the Lab 08 version?
 
 ## Completion criteria
 
-This part is complete when the following have been demonstrated:
+Lab 08 is complete when the following have been demonstrated:
 
 - built and loaded `kernel_lab.ko`
 - found the module in `lsmod` and `/sys/module`
@@ -534,5 +530,5 @@ This part is complete when the following have been demonstrated:
 - unloaded the module and confirmed the device node disappeared
 - explained how the VFS reached the two driver callbacks
 
-Read and write support is deferred to the next phase. The next part extends this exact module so the
-change in behaviour is visible.
+Lab 09 uses a separate source snapshot of the same `kernel_lab` module and adds
+read/write data transfer while this Lab 08 version remains reproducible.

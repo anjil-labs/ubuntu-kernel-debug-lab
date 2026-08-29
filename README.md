@@ -263,12 +263,13 @@ make vm-wait
 | 04 | kdump architecture and configuration | validated on Windows/WSL2 |
 | 05 | First `crash` analysis with exact matching symbols | manual workflow validated on Windows/WSL2 |
 | 06 | Deterministic panic module | implemented |
-| 07 | Module symbols and source correlation | planned |
-| 08 | Misc character driver | planned |
-| 09 | Minimal synthetic platform driver | planned |
-| 10 | Dynamic fault-path module | planned |
-| 11 | Boot/root filesystem failure | planned |
-| 12 | Incident challenge | planned |
+| 07 | Module symbols and source correlation | implemented |
+| 08 | Misc character driver registration and file lifecycle | implemented |
+| 09 | Misc character driver read/write data transfer | planned |
+| 10 | Minimal synthetic platform driver | planned |
+| 11 | Dynamic fault-path module | planned |
+| 12 | Boot/root filesystem failure | planned |
+| 13 | Incident challenge | planned |
 
 ## Useful targets
 
@@ -289,6 +290,9 @@ make symbols
 make kdump-configure
 make module-build
 make module-panic
+make driver-build MODULE=kernel_lab08
+make driver-load MODULE=kernel_lab08
+make driver-unload MODULE=kernel_lab08
 make vm-reboot
 make vm-reset
 make vm-stop
@@ -369,7 +373,7 @@ If a later run fails, capture the evidence first. The commands above help separa
 
 ## Roadmap
 
-1. Complete the `/dev/kernel_lab` misc character driver with read/write callbacks and user/kernel data transfer
+1. Add Lab 09 as a separate `/dev/kernel_lab` source snapshot with read/write callbacks and user/kernel data transfer
 2. Add a minimal synthetic platform driver to show device/driver matching, `probe()` and `remove()`
 3. Add the dynamic fault-path module with bounded random call chains and multiple controlled fault types
 4. Add a controlled boot/root filesystem failure exercise

@@ -6,8 +6,9 @@
 SHELL := /bin/bash
 COMPOSE := ./scripts/compose.sh
 CRASH_LAB ?= lab05
+MODULE ?= kernel_lab08
 
-.PHONY: help preflight doctor build setup controller-up controller-down vm-start vm-stop vm-wait vm-shell vm-status vm-reset vm-reboot serial serial-log panic collect symbols verify kdump-configure module-build module-panic lint clean
+.PHONY: help preflight doctor build setup controller-up controller-down vm-start vm-stop vm-wait vm-shell vm-status vm-reset vm-reboot serial serial-log panic collect symbols verify kdump-configure module-build module-panic driver-build driver-load driver-unload lint clean
 
 help:
 	@printf '%s\n' \
@@ -27,8 +28,11 @@ help:
 	  '  make collect           Export the newest kdump and supporting crash evidence' \
 	  '  make symbols           Prepare matching symbols for the selected crash lab' \
 	  '  make kdump-configure   Configure crashkernel + kdump in the guest' \
-	  '  make module-build      Build the teaching kernel module in the guest' \
-	  '  make module-panic      Panic via the teaching kernel module' \
+	  '  make module-build      Build the panic teaching module in the guest' \
+	  '  make module-panic      Panic via the panic teaching module' \
+	  '  make driver-build      Build the selected misc driver module in the guest' \
+	  '  make driver-load       Load the selected misc driver module in the guest' \
+	  '  make driver-unload     Unload the misc driver module from the guest' \
 	  '  make vm-reboot         Reboot the guest cleanly' \
 	  '  make vm-reset          Destroy/recreate the disposable VM overlay' \
 	  '  make vm-stop           Stop QEMU' \
@@ -108,6 +112,15 @@ module-build:
 
 module-panic:
 	$(COMPOSE) exec -T lab-controller ./scripts/load-panic-module.sh
+
+driver-build:
+	$(COMPOSE) exec -T -e MODULE=$(MODULE) lab-controller ./scripts/build-kernel-lab-module.sh
+
+driver-load:
+	$(COMPOSE) exec -T -e MODULE=$(MODULE) lab-controller ./scripts/load-kernel-lab-module.sh
+
+driver-unload:
+	$(COMPOSE) exec -T -e MODULE=$(MODULE) lab-controller ./scripts/unload-kernel-lab-module.sh
 
 lint: controller-up
 	$(COMPOSE) exec -T lab-controller bash -lc 'find scripts vm -type f -name "*.sh" -print0 | xargs -0 shellcheck'
