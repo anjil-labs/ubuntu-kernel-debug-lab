@@ -68,8 +68,20 @@ Short notes from setup and debugging work. These are kept where a finding change
 - `crash` identified PID `1242` (`insmod`) on CPU 0, the `panic_lab` module frame and the module in the loaded-module list without loading the separate module object into the symbol environment
 - Lab 06 stops at responsible-component identification. Exact module symbol and source correlation continues in Lab 07
 
+## 29 August 2026 - Lab 07 module source correlation
+
+- Recreated the Lab 06 panic from a clean crash directory and a fresh module build to rule out stale dump or module selection errors
+- Recorded the incident module SHA256 and Build ID before the panic, then preserved the same module binary with the new vmcore
+- Reproduced `crash 8.0.4` behaviour where `mod -s` loads the exact `panic_lab.ko` object and the module init frame then disappears from formatted `bt` output
+- Kept the analysis independent of that presentation by correlating the vmcore address with the exact relocatable module ELF
+- Verified `panic_lab_init` and `init_module` share `.init.text+0x10`, then used `objdump` to identify the relocated `call panic` instruction at `.init.text+0x2e`
+- Confirmed the backtrace value at `.init.text+0x33` is the saved return address after the five-byte x86-64 call, which explains the reported `panic_lab_init+0x23` offset
+- Used `addr2line` with the `.init.text` section to map the call instruction to `panic_lab.c:30`, containing `panic("panic_lab: training panic")`
+- The guest build path recorded in DWARF differs from the controller source path, so source interleaving is not required for the main workflow
+- `readelf --debug-dump=decodedline` printed `Warning: Corrupt file name list` while still decoding useful line entries. The warning is recorded rather than treated as a source-correlation failure
+
 ## Current follow up
 
 - TODO: Run a clean-controller regression of the new Lab 05 artifact path and `make symbols` helper
-- TODO: Continue with exact module symbol and source correlation in Lab 07
+- TODO: Add the Lab 08 miscellaneous character driver using `/dev/kernel_lab` and `file_operations`
 - TODO: Test KVM through Docker Desktop later. Keep TCG as the Windows path until KVM has been tested properly

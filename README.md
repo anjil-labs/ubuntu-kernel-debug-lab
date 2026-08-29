@@ -18,7 +18,7 @@ The curriculum starts with the diagnostic workflow described in OneUptime's *How
 - inspect previous boot kernel logs
 - configure `kdump` and understand `crashkernel`/`kexec`
 - progress to `vmcore`, matching symbols and the `crash` utility
-- later match a faulty kernel module to a backtrace and source
+- match a faulty kernel module to a backtrace and source
 
 See [`docs/source-notes.md`](docs/source-notes.md) for source attribution and scope.
 
@@ -369,14 +369,13 @@ If a later run fails, capture the evidence first. The commands above help separa
 
 ## Roadmap
 
-1. Complete the deterministic `panic_lab.ko` workflow and module source correlation
-2. Add a misc character driver using `/dev/kernel_lab` and `file_operations`
-3. Add a minimal synthetic platform driver to show device/driver matching, `probe()` and `remove()`
-4. Add the dynamic fault-path module with bounded random call chains and multiple controlled fault types
-5. Add a controlled boot/root filesystem failure exercise
-6. Finish with an incident challenge that reuses the earlier tools without giving away the diagnosis
-7. Investigate optional Windows acceleration only after the TCG path remains stable
-8. Add an ARM64 QEMU `virt` variant after the x86-64 path is stable
+1. Add a misc character driver using `/dev/kernel_lab` and `file_operations`
+2. Add a minimal synthetic platform driver to show device/driver matching, `probe()` and `remove()`
+3. Add the dynamic fault-path module with bounded random call chains and multiple controlled fault types
+4. Add a controlled boot/root filesystem failure exercise
+5. Finish with an incident challenge that reuses the earlier tools without giving away the diagnosis
+6. Investigate optional Windows acceleration only after the TCG path remains stable
+7. Add an ARM64 QEMU `virt` variant after the x86-64 path is stable
 
 ## References
 
