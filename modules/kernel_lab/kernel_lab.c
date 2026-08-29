@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Copyright (c) 2026 Anjil Alyas
+ * Author: Anjil Alyas
+ *
+ * Minimal misc character driver for the kernel debugging lab.
+ */
+
+#include <linux/fs.h>
+#include <linux/init.h>
+#include <linux/kernel.h>
+#include <linux/miscdevice.h>
+#include <linux/module.h>
+
+/**
+ * @brief Handle a user space open of /dev/kernel_lab.
+ *
+ * The first version of the driver only traces open and release. Read and write
+ * callbacks are added later so each part of struct file_operations can be seen
+ * separately.
+ *
+ * @param inode VFS inode associated with the device node.
+ * @param file Open file instance created by the VFS.
+ *
+ * @return 0 on success.
+ */
+static int kernel_lab_open(struct inode *inode, struct file *file)
+{
+	pr_debug("[Debug] [>> Entering kernel_lab.%s()]\n", __func__);
+	pr_info("[Info] Device [/dev/kernel_lab] opened\n");
+	pr_debug("[Debug] [<< Exiting kernel_lab.%s()] [rc=0]\n", __func__);
+
+	return 0;
+}
+
+/**
+ * @brief Handle the final close of an open /dev/kernel_lab file.
+ *
+ * @param inode VFS inode associated with the device node.
+ * @param file Open file instance being released.
+ *
+ * @return 0 on success.
+ */
+static int kernel_lab_release(struct inode *inode, struct file *file)
+{
+	pr_debug("[Debug] [>> Entering kernel_lab.%s()]\n", __func__);
+	pr_info("[Info] Device [/dev/kernel_lab] released\n");
+	pr_debug("[Debug] [<< Exiting kernel_lab.%s()] [rc=0]\n", __func__);
+
+	return 0;
+}
+
+/*
+ * The VFS reaches driver callbacks through this table of function pointers.
+ * Only open and release are implemented in the first exercise.
+ */
+static const struct file_operations kernel_lab_fops = {
+	.owner = THIS_MODULE,
+	.open = kernel_lab_open,
+	.release = kernel_lab_release,
+};
+
+/*
+ * MISC_DYNAMIC_MINOR lets the misc subsystem allocate the minor number. The
+ * device name is used for the /dev node created by devtmpfs or udev.
+ */
+static struct miscdevice kernel_lab_device = {
+	.minor = MISC_DYNAMIC_MINOR,
+	.name = "kernel_lab",
+	.fops = &kernel_lab_fops,
+};
+
+/**
+ * @brief Register the misc character device.
+ *
+ * @return 0 on success or the error returned by misc_register().
+ */
+static int __init kernel_lab_init(void)
+{
+	int rc;
+
+	pr_debug("[Debug] [>> Entering kernel_lab.%s()]\n", __func__);
+
+	rc = misc_register(&kernel_lab_device);
+	if (rc) {
+		pr_err("[Error] Failed to register misc device [rc=%d]\n", rc);
+		return rc;
+	}
+
+	pr_info("[Info] Registered misc device [/dev/%s] [minor=%d]\n",
+		kernel_lab_device.name, kernel_lab_device.minor);
+	pr_debug("[Debug] [<< Exiting kernel_lab.%s()] [rc=0]\n", __func__);
+
+	return 0;
+}
+
+/**
+ * @brief Deregister the misc character device.
+ */
+static void __exit kernel_lab_exit(void)
+{
+	pr_debug("[Debug] [>> Entering kernel_lab.%s()]\n", __func__);
+
+	misc_deregister(&kernel_lab_device);
+	pr_info("[Info] Deregistered misc device [/dev/kernel_lab]\n");
+
+	pr_debug("[Debug] [<< Exiting kernel_lab.%s()]\n", __func__);
+}
+
+module_init(kernel_lab_init);
+module_exit(kernel_lab_exit);
+
+MODULE_LICENSE("GPL");
+MODULE_AUTHOR("Anjil Alyas");
+MODULE_DESCRIPTION("Misc character driver for the kernel debugging lab");

@@ -369,7 +369,7 @@ If a later run fails, capture the evidence first. The commands above help separa
 
 ## Roadmap
 
-1. Add a misc character driver using `/dev/kernel_lab` and `file_operations`
+1. Complete the `/dev/kernel_lab` misc character driver with read/write callbacks and user/kernel data transfer
 2. Add a minimal synthetic platform driver to show device/driver matching, `probe()` and `remove()`
 3. Add the dynamic fault-path module with bounded random call chains and multiple controlled fault types
 4. Add a controlled boot/root filesystem failure exercise

@@ -80,8 +80,20 @@ Short notes from setup and debugging work. These are kept where a finding change
 - The guest build path recorded in DWARF differs from the controller source path, so source interleaving is not required for the main workflow
 - `readelf --debug-dump=decodedline` printed `Warning: Corrupt file name list` while still decoding useful line entries. The warning is recorded rather than treated as a source-correlation failure
 
+## 29 August 2026 - Lab 08 misc character driver phase 1
+
+- Added `kernel_lab.ko` as a small misc character driver exposing `/dev/kernel_lab`
+- Kept phase 1 limited to device registration, `open()` and `release()` so each kernel interface could be observed before adding data transfer
+- Built the module inside the guest against the running `6.8.0-124-generic` kernel. The module vermagic matched the running kernel
+- Loaded the module and confirmed it through `lsmod` and `/sys/module/kernel_lab`
+- Confirmed `/dev/kernel_lab` was created as a character device and its dynamically allocated minor matched the entry in `/proc/misc`
+- Used a shell file descriptor and `strace` to correlate a user space `openat()` and `close()` with the driver's `open()` and `release()` callbacks
+- Tested a read before adding a `.read` callback. `read()` returned `EINVAL`, which provides a baseline for the next phase
+- Unloaded the module and confirmed the module, device node and `/proc/misc` registration were removed
+- Recreated the Docker controller after an OCI mount namespace error. The existing QEMU guest and pinned kernel remained valid, so a full lab rebuild was not required
+
 ## Current follow up
 
 - TODO: Run a clean-controller regression of the new Lab 05 artifact path and `make symbols` helper
-- TODO: Add the Lab 08 miscellaneous character driver using `/dev/kernel_lab` and `file_operations`
+- TODO: Complete Lab 08 with read/write callbacks and the user/kernel memory transfer exercises
 - TODO: Test KVM through Docker Desktop later. Keep TCG as the Windows path until KVM has been tested properly
