@@ -479,3 +479,22 @@ Lab 10 is complete when the following have been demonstrated:
 Lab 11 moves from the misc character-driver interface to a minimal synthetic
 platform driver and introduces device/driver matching, `probe()` and
 `remove()`.
+
+## References
+
+The Lab 10 write-path, short-write and user-memory explanations are checked
+against the Linux 6.8 VFS and kernel user-access documentation. The `write(2)`
+manual is used for the user-space write contract and partial-write behaviour.
+
+- Linux 6.8, Overview of the Linux Virtual File System:
+  https://docs.kernel.org/6.8/filesystems/vfs.html
+- Linux 6.8, kernel hacking guide, `copy_to_user()` and `copy_from_user()`:
+  https://docs.kernel.org/6.8/kernel-hacking/hacking.html
+- Linux v6.8, user-access API declarations:
+  https://github.com/torvalds/linux/blob/v6.8/include/linux/uaccess.h
+- Linux v6.8, `__user` address-space annotation:
+  https://github.com/torvalds/linux/blob/v6.8/include/linux/compiler_types.h
+- Linux v6.8, `struct file_operations` declarations:
+  https://github.com/torvalds/linux/blob/v6.8/include/linux/fs.h
+- Linux man-pages, `write(2)`:
+  https://man7.org/linux/man-pages/man2/write.2.html

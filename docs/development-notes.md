@@ -139,6 +139,26 @@ Short notes from setup and debugging work. These are kept where a finding change
 - Verified the corrected oversized path with `strace`, a non-zero `tee` exit status, a 128-byte read-back and the kernel log warning that the driver buffer was full
 - Kept the shared mutable buffer unsynchronised in this lab. Concurrent read/write correctness remains a documented limitation rather than introducing locking into the user/kernel copy exercise
 
+## 29 August 2026 - Lab 11 platform device and driver binding
+
+- Added separate synthetic platform-device and platform-driver modules under `modules/platform_lab11`
+- Built both modules against the pinned `6.8.0-124-generic` guest kernel and checked their metadata with `modinfo`
+- Corrected a Lab 12 typo in the device module description after `modinfo` exposed the provenance error
+- Registered the platform device without its driver and confirmed `platform:kernel_lab_platform` in sysfs while the device remained unbound
+- Registered the matching driver and observed `probe()` run before `platform_driver_register()` returned
+- Confirmed the binding from both sysfs directions through the device `driver` link and the driver's device link
+- Unregistered the driver and observed the driver's remove callback while the platform device remained registered and became unbound
+- Reloaded the driver and observed the existing device bind and run `probe()` again
+- Reversed the order by registering the driver first. No `probe()` ran until the device was registered
+- Registered the device with the driver already present and observed `probe()` run before device registration returned
+- Unregistered the device while leaving the driver registered and observed the same remove callback for the binding teardown
+- Confirmed that device lifetime, driver lifetime and binding lifetime are independent and that binding does not depend on module load order
+- Kept the synthetic device free of MMIO, IRQ, DMA and Device Tree concerns so the lab remains focused on enumeration, matching, `probe()` and `remove()`
+- Added `make platform-build MODULE=platform_lab11` for the proven build workflow while keeping module load order manual because it is part of the exercise
+- Checked the platform driver lifecycle against Linux 6.8 driver model documentation and the v6.8 `platform_device.h` definition used for the transitional `remove_new` callback
+- Added Linux 6.8 source coverage for the misc device, VFS, user access, module lifecycle and platform driver APIs used across Labs 08 to 11
+- Updated the repository licensing note so all kernel module C source under `modules/` is identified as GPL-2.0-only while scripts, documentation and supporting build files remain MIT
+
 ## Current follow up
-- TODO: Add Lab 11 with a minimal synthetic platform driver showing device/driver matching, `probe()` and `remove()`
+- TODO: Add Lab 12 with bounded dynamic fault paths and multiple controlled fault types
 - TODO: Test KVM through Docker Desktop later. Keep TCG as the Windows path until KVM has been tested properly

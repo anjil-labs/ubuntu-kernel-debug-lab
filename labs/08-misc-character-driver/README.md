@@ -5,7 +5,8 @@ driver that exposes a real user space interface.
 
 Lab 08 covers device registration, `open()` and `release()`. Read and write
 callbacks remain unsupported so the behaviour of an incomplete
-`file_operations` table can be observed before Lab 09 adds data transfer.
+`file_operations` table can be observed before Lab 09 adds the read path
+and Lab 10 adds the write path.
 
 ## Goal
 
@@ -436,8 +437,8 @@ Registering a character device does not automatically give it useful read or
 write behaviour. The driver supplies the
 operations it supports through `struct file_operations`.
 
-Lab 09 adds read and write callbacks and compares the resulting behaviour with
-this baseline.
+Lab 09 adds the read callback and compares the resulting behaviour with this
+baseline. Lab 10 adds the write callback.
 
 ## 9. Unload the driver
 
@@ -530,5 +531,22 @@ Lab 08 is complete when the following have been demonstrated:
 - unloaded the module and confirmed the device node disappeared
 - explained how the VFS reached the two driver callbacks
 
-Lab 09 uses a separate source snapshot of the same `kernel_lab` module and adds
-read/write data transfer while this Lab 08 version remains reproducible.
+Lab 09 uses a separate source snapshot of the same `kernel_lab` module for the
+read path. Lab 10 adds the write path in another source snapshot while this
+Lab 08 version remains reproducible.
+
+## References
+
+The Lab 08 device-registration and VFS explanations are checked against the
+Linux 6.8 kernel documentation and source used by the pinned guest kernel.
+
+- Linux 6.8, Miscellaneous Devices:
+  https://docs.kernel.org/6.8/driver-api/misc_devices.html
+- Linux 6.8, Overview of the Linux Virtual File System:
+  https://docs.kernel.org/6.8/filesystems/vfs.html
+- Linux 6.8, Driver Basics, module entry and exit points:
+  https://docs.kernel.org/6.8/driver-api/basics.html
+- Linux v6.8, `struct miscdevice` declarations:
+  https://github.com/torvalds/linux/blob/v6.8/include/linux/miscdevice.h
+- Linux v6.8, `struct file_operations` declarations:
+  https://github.com/torvalds/linux/blob/v6.8/include/linux/fs.h

@@ -8,7 +8,7 @@ COMPOSE := ./scripts/compose.sh
 CRASH_LAB ?= lab05
 MODULE ?= kernel_lab08
 
-.PHONY: help preflight doctor build setup controller-up controller-down vm-start vm-stop vm-wait vm-shell vm-status vm-reset vm-reboot serial serial-log panic collect symbols verify kdump-configure module-build module-panic driver-build driver-load driver-unload lint clean
+.PHONY: help preflight doctor build setup controller-up controller-down vm-start vm-stop vm-wait vm-shell vm-status vm-reset vm-reboot serial serial-log panic collect symbols verify kdump-configure module-build module-panic driver-build driver-load driver-unload platform-build lint clean
 
 help:
 	@printf '%s\n' \
@@ -33,6 +33,7 @@ help:
 	  '  make driver-build      Build the selected misc driver module in the guest' \
 	  '  make driver-load       Load the selected misc driver module in the guest' \
 	  '  make driver-unload     Unload the misc driver module from the guest' \
+	  '  make platform-build    Build the selected platform-driver lab modules' \
 	  '  make vm-reboot         Reboot the guest cleanly' \
 	  '  make vm-reset          Destroy/recreate the disposable VM overlay' \
 	  '  make vm-stop           Stop QEMU' \
@@ -121,6 +122,9 @@ driver-load:
 
 driver-unload:
 	$(COMPOSE) exec -T -e MODULE=$(MODULE) lab-controller ./scripts/unload-kernel-lab-module.sh
+
+platform-build:
+	$(COMPOSE) exec -T -e MODULE=$(MODULE) lab-controller ./scripts/build-platform-lab-module.sh
 
 lint: controller-up
 	$(COMPOSE) exec -T lab-controller bash -lc 'find scripts vm -type f -name "*.sh" -print0 | xargs -0 shellcheck'

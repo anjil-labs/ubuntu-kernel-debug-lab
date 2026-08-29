@@ -437,3 +437,19 @@ Lab 09 is complete when the following have been demonstrated:
 Lab 10 extends the same driver with the opposite data direction using a new
 source snapshot. It adds `.write`, `copy_from_user()` and bounded mutable driver
 state.
+
+## References
+
+The Lab 09 read-path and user-memory explanations are checked against the
+Linux 6.8 VFS and kernel user-access documentation.
+
+- Linux 6.8, Overview of the Linux Virtual File System:
+  https://docs.kernel.org/6.8/filesystems/vfs.html
+- Linux 6.8, kernel hacking guide, `copy_to_user()` and `copy_from_user()`:
+  https://docs.kernel.org/6.8/kernel-hacking/hacking.html
+- Linux v6.8, user-access API declarations:
+  https://github.com/torvalds/linux/blob/v6.8/include/linux/uaccess.h
+- Linux v6.8, `__user` address-space annotation:
+  https://github.com/torvalds/linux/blob/v6.8/include/linux/compiler_types.h
+- Linux v6.8, `struct file_operations` declarations:
+  https://github.com/torvalds/linux/blob/v6.8/include/linux/fs.h

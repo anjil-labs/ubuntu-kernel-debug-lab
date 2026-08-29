@@ -1,9 +1,9 @@
 LICENSING NOTE
 
-All repository content is licensed under the MIT License below EXCEPT
-modules/panic_lab/panic_lab.c, which is licensed GPL-2.0-only as declared by
-its SPDX-License-Identifier. This exception avoids implying that the kernel
-module source is MIT-licensed.
+Repository scripts, documentation and supporting build files are licensed
+under the MIT License below. Linux kernel module C source under modules/ is
+licensed GPL-2.0-only, as declared by the SPDX-License-Identifier in each
+source file.
 
 MIT License
 

@@ -267,7 +267,7 @@ make vm-wait
 | 08 | Misc character driver registration and file lifecycle | implemented |
 | 09 | Misc character driver read path | implemented |
 | 10 | Misc character driver write path | implemented |
-| 11 | Minimal synthetic platform driver | planned |
+| 11 | Synthetic platform device and driver binding | implemented |
 | 12 | Dynamic fault-path module | planned |
 | 13 | Boot/root filesystem failure | planned |
 | 14 | Incident challenge | planned |
@@ -291,15 +291,10 @@ make symbols
 make kdump-configure
 make module-build
 make module-panic
-make driver-build MODULE=kernel_lab08
-make driver-load MODULE=kernel_lab08
-make driver-unload MODULE=kernel_lab08
-make driver-build MODULE=kernel_lab09
-make driver-load MODULE=kernel_lab09
-make driver-unload MODULE=kernel_lab09
-make driver-build MODULE=kernel_lab10
-make driver-load MODULE=kernel_lab10
-make driver-unload MODULE=kernel_lab10
+make driver-build   MODULE=[module folder] e.g.kernel_lab08
+make driver-load    MODULE=[module folder] e.g.kernel_lab08
+make driver-unload  MODULE=[module folder] e.g.kernel_lab08
+make platform-build MODULE=[module folder] e.g.platform_lab11
 make vm-reboot
 make vm-reset
 make vm-stop
@@ -381,14 +376,16 @@ If a later run fails, capture the evidence first. The commands above help separa
 
 ## Roadmap
 
-1. Add a minimal synthetic platform driver to show device/driver matching, `probe()` and `remove()`
-2. Add the dynamic fault-path module with bounded random call chains and multiple controlled fault types
-3. Add a controlled boot/root filesystem failure exercise
-4. Finish with an incident challenge that reuses the earlier tools without giving away the diagnosis
-5. Investigate optional Windows acceleration only after the TCG path remains stable
-6. Add an ARM64 QEMU `virt` variant after the x86-64 path is stable
+1. Add the dynamic fault-path module with bounded random call chains and multiple controlled fault types
+2. Add a controlled boot/root filesystem failure exercise
+3. Finish with an incident challenge that reuses the earlier tools without giving away the diagnosis
+4. Investigate optional Windows acceleration only after the TCG path remains stable
+5. Add an ARM64 QEMU `virt` variant after the x86-64 path is stable
 
 ## References
+
+Detailed source notes and per-lab kernel references are kept in
+[`docs/source-notes.md`](docs/source-notes.md).
 
 - OneUptime, *How to Debug Kernel Panics on Ubuntu*, 2 March 2026: https://oneuptime.com/blog/post/2026-03-02-how-to-debug-kernel-panics-on-ubuntu/view
 - Docker Desktop WSL2 backend: https://docs.docker.com/desktop/features/wsl/
@@ -400,4 +397,4 @@ If a later run fails, capture the evidence first. The commands above help separa
 
 ## Licence
 
-MIT for the repository's scripts and documentation. `modules/panic_lab/panic_lab.c` is GPL-2.0-only, as declared by its SPDX identifier, because it is Linux kernel module source. See [`LICENSE`](LICENSE) for the repository licensing note.
+MIT for the repository's scripts, documentation and supporting build files. Linux kernel module C source under `modules/` is GPL-2.0-only, as declared by each source file's SPDX identifier. See [`LICENSE`](LICENSE) for the repository licensing note.
