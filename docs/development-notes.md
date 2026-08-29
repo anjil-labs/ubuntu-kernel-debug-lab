@@ -88,7 +88,7 @@ Short notes from setup and debugging work. These are kept where a finding change
 - Loaded the module and confirmed it through `lsmod` and `/sys/module/kernel_lab`
 - Confirmed `/dev/kernel_lab` was created as a character device and its dynamically allocated minor matched the entry in `/proc/misc`
 - Used a shell file descriptor and `strace` to correlate a user space `openat()` and `close()` with the driver's `open()` and `release()` callbacks
-- Tested a read without a `.read` callback. `read()` returned `EINVAL`, providing the baseline for the separate Lab 09 read/write exercise
+- Tested a read without a `.read` callback. `read()` returned `EINVAL`, providing the baseline for the separate Lab 09 read exercise
 - Unloaded the module and confirmed the module, device node and `/proc/misc` registration were removed
 - Recreated the Docker controller after an OCI mount namespace error. The existing QEMU guest and pinned kernel remained valid, so a full lab rebuild was not required
 
@@ -109,8 +109,20 @@ Short notes from setup and debugging work. These are kept where a finding change
 - Added `MODULE=kernel_lab08` source selection for the shared misc driver build/load helpers without coupling it to `CRASH_LAB` artifact selection
 - Added `MODULE_DESCRIPTION` and registration/deregistration log identity so the source version can be distinguished during inspection
 - Changed an already loaded `kernel_lab` from warning/success to an error before loading another source version
-- Kept Lab 08 complete as the registration/open/release baseline. Lab 09 will use a separate module source directory for read/write data transfer
+- Kept Lab 08 complete as the registration/open/release baseline. Lab 09 uses a separate module source directory for the read path
+
+## 29 August 2026 - Lab 09 character driver read path
+
+- Created `modules/kernel_lab09` as a separate source snapshot so Lab 08 remains reproducible
+- Kept the loaded module name as `kernel_lab` while using `MODULE_DESCRIPTION` and registration logging to identify the Lab 09 source version
+- Built and loaded `MODULE=kernel_lab09` and confirmed the Lab 09 identity in module metadata and the registration log
+- Added `.read` to `struct file_operations` and used `copy_to_user()` to transfer a fixed message from kernel memory to user space
+- Bounded each read by the caller's requested byte count and the number of bytes remaining
+- Advanced the file offset after successful reads and returned zero at end of file
+- Verified normal reads with `cat`, bounded reads with `head` and repeated small reads with `dd`
+- Used `strace` to correlate user space `read()` calls with the driver callback and the final zero-length read at EOF
+- Kept `.write` out of Lab 09 so `copy_from_user()`, bounded mutable state and the resulting concurrency considerations can be introduced separately in Lab 10
 
 ## Current follow up
-- TODO: Add Lab 09 with read/write callbacks and the user/kernel memory transfer exercises
+- TODO: Add Lab 10 with a `.write` callback, `copy_from_user()` and bounded mutable driver state
 - TODO: Test KVM through Docker Desktop later. Keep TCG as the Windows path until KVM has been tested properly

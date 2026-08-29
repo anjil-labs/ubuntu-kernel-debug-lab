@@ -265,11 +265,12 @@ make vm-wait
 | 06 | Deterministic panic module | implemented |
 | 07 | Module symbols and source correlation | implemented |
 | 08 | Misc character driver registration and file lifecycle | implemented |
-| 09 | Misc character driver read/write data transfer | planned |
-| 10 | Minimal synthetic platform driver | planned |
-| 11 | Dynamic fault-path module | planned |
-| 12 | Boot/root filesystem failure | planned |
-| 13 | Incident challenge | planned |
+| 09 | Misc character driver read path | implemented |
+| 10 | Misc character driver write path | planned |
+| 11 | Minimal synthetic platform driver | planned |
+| 12 | Dynamic fault-path module | planned |
+| 13 | Boot/root filesystem failure | planned |
+| 14 | Incident challenge | planned |
 
 ## Useful targets
 
@@ -293,6 +294,9 @@ make module-panic
 make driver-build MODULE=kernel_lab08
 make driver-load MODULE=kernel_lab08
 make driver-unload MODULE=kernel_lab08
+make driver-build MODULE=kernel_lab09
+make driver-load MODULE=kernel_lab09
+make driver-unload MODULE=kernel_lab09
 make vm-reboot
 make vm-reset
 make vm-stop
@@ -373,7 +377,7 @@ If a later run fails, capture the evidence first. The commands above help separa
 
 ## Roadmap
 
-1. Add Lab 09 as a separate `/dev/kernel_lab` source snapshot with read/write callbacks and user/kernel data transfer
+1. Add Lab 10 as a separate `/dev/kernel_lab` source snapshot with `.write`, `copy_from_user()` and bounded mutable driver state
 2. Add a minimal synthetic platform driver to show device/driver matching, `probe()` and `remove()`
 3. Add the dynamic fault-path module with bounded random call chains and multiple controlled fault types
 4. Add a controlled boot/root filesystem failure exercise
