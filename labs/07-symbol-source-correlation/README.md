@@ -30,7 +30,7 @@ collection=$(find /workspace/artifacts/lab06 \
 
 module="$collection/panic_lab.ko"
 vmcore="$collection/vmcore"
-vmlinux=/workspace/artifacts/lab05/symbols/6.8.0-124.124/vmlinux-6.8.0-124-generic
+vmlinux=/workspace/artifacts/symbols/6.8.0-124.124/vmlinux-6.8.0-124-generic
 
 printf 'Collection [%s]\n' "$collection"
 file "$module" "$vmcore" "$vmlinux"

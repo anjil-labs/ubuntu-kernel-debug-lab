@@ -331,9 +331,9 @@ Normal GitHub Actions check the shell scripts, Compose file, Windows helper and 
 - A repository stored under `/mnt/c` or another Windows mounted filesystem may suffer additional I/O overhead. The supported Windows test path is the WSL Linux filesystem
 - Cloud images and Ubuntu package repositories are external dependencies. The base image itself is verified by checksum. Guest package installation is not pinned to a package snapshot yet
 - `kdump` behaviour depends on the exact Ubuntu kernel and available memory. Check readiness instead of assuming it
-- Ubuntu debug packages are an external dependency and are large. Lab 05 verifies the exact package version before analysis and keeps the downloaded `.ddeb` under ignored artifacts
+- Ubuntu debug packages are an external dependency and are large. Matching packages are verified by exact kernel package version and kept in the shared `artifacts/symbols` cache
 - Windows/WSL2 is the primary target. Host preflight, Docker controller build, Ubuntu image verification, QEMU/TCG guest boot, cloud-init readiness, SSH management, controlled panic, kdump capture, recovery boot and the manual Lab 05 crash-analysis workflow have all been exercised successfully on Windows 11
-- `make symbols` and the new Lab 05 artifact path still need a clean-controller regression after this consolidation change
+- The Lab 05 collection and `make symbols` workflows have been regression tested after recreating the controller and clearing the symbol cache
 
 ## Windows v0.1 acceptance path
 

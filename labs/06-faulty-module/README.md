@@ -191,8 +191,7 @@ insmod
   -> panic()
 ```
 
-Now open the Lab 06 vmcore with the matching kernel `vmlinux` obtained in
-Lab 05:
+Open the Lab 06 vmcore with the matching kernel `vmlinux`:
 
 ```bash
 ./scripts/compose.sh exec lab-controller bash
@@ -210,7 +209,7 @@ collection=$(find /workspace/artifacts/lab06 \
     | sort \
     | tail -n 1)
 
-vmlinux=/workspace/artifacts/lab05/symbols/6.8.0-124.124/vmlinux-6.8.0-124-generic
+vmlinux=/workspace/artifacts/symbols/6.8.0-124.124/vmlinux-6.8.0-124-generic
 vmcore="$collection/vmcore"
 
 crash "$vmlinux" "$vmcore"

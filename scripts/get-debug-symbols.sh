@@ -4,7 +4,7 @@
 # Copyright (c) 2026 Anjil Alyas
 # Author: Anjil Alyas
 #
-# Download and verify the Ubuntu debug symbols matching the newest Lab 05 dump.
+# Download and verify the Ubuntu debug symbols matching the selected crash dump.
 
 set -euo pipefail
 
@@ -14,18 +14,25 @@ source "$root_dir/scripts/lib-log.sh"
 
 enable_script_trace "get-debug-symbols.sh"
 
-lab05_dir="$root_dir/artifacts/lab05"
+crash_lab="${CRASH_LAB:-lab05}"
 expected_kernel=${LAB_KERNEL_RELEASE:-6.8.0-124-generic}
+artifacts_dir="$root_dir/artifacts"
+crash_lab_dir="$artifacts_dir/$crash_lab"
+symbols_root="$artifacts_dir/symbols"
 
-if [[ ! -d "$lab05_dir" ]]; then
-    log_error "Lab 05 artifacts were not found [$lab05_dir]"
-    log_error "Run [make collect] after a completed kdump first"
+if [[ ! "$crash_lab" =~ ^lab[0-9]{2}$ ]]; then
+    log_error "Invalid crash artifact lab [$crash_lab]"
     exit 1
 fi
 
-# Collection directories use UTC timestamps. The symbols directory is kept
-# beside them and does not match this pattern.
-collection=$(find "$lab05_dir" \
+if [[ ! -d "$crash_lab_dir" ]]; then
+    log_error "Crash artifacts were not found [$crash_lab_dir]"
+    log_error "Run [make collect CRASH_LAB=$crash_lab] after a completed kdump first"
+    exit 1
+fi
+
+# Collection directories use UTC timestamps.
+collection=$(find "$crash_lab_dir" \
     -mindepth 1 \
     -maxdepth 1 \
     -type d \
@@ -35,7 +42,7 @@ collection=$(find "$lab05_dir" \
     | tail -n 1)
 
 if [[ -z "$collection" ]]; then
-    log_error "No Lab 05 crash collection was found [$lab05_dir]"
+    log_error "No crash collection was found [$crash_lab_dir]"
     exit 1
 fi
 
@@ -51,6 +58,7 @@ kernel_release=$(<"$kernel_release_file")
 read -r kernel_package package_version < "$kernel_package_file"
 expected_package="linux-image-$kernel_release"
 
+log_info "Crash artifact lab [$crash_lab]"
 log_info "Crash collection [${collection#"$root_dir"/}]"
 log_info "Dump kernel [$kernel_release]"
 log_info "Kernel package [$kernel_package]"
@@ -78,7 +86,7 @@ fi
 log_info "Debug symbol version [$available_version] [PASS]"
 
 architecture=$(dpkg --print-architecture)
-symbols_dir="$lab05_dir/symbols/$package_version"
+symbols_dir="$symbols_root/$package_version"
 ddeb_name="${symbol_package}_${package_version}_${architecture}.ddeb"
 ddeb="$symbols_dir/$ddeb_name"
 vmlinux_name="vmlinux-$kernel_release"

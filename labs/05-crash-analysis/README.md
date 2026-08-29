@@ -123,10 +123,11 @@ linux-image-unsigned-<kernel-release>-dbgsym
 The large `.ddeb` is kept for provenance. Only the matching `vmlinux` is
 extracted from it for analysis.
 
-Symbols are stored under:
+Kernel symbols are shared project artifacts because they belong to a kernel
+build rather than to one crash exercise. They are stored under:
 
 ```text
-artifacts/lab05/symbols/<kernel-package-version>/
+artifacts/symbols/<kernel-package-version>/
 ├── checksums.sha256
 ├── debug-symbol-package.txt
 ├── linux-image-unsigned-...-dbgsym_..._amd64.ddeb
@@ -159,7 +160,7 @@ collection=$(find artifacts/lab05 \
 
 kernel_release=$(cat "$collection/dump-kernel-release.txt")
 kernel_version=$(awk '{print $2}' "$collection/kernel-package.txt")
-symbols="artifacts/lab05/symbols/$kernel_version"
+symbols="artifacts/symbols/$kernel_version"
 vmlinux="$symbols/vmlinux-$kernel_release"
 ```
 
@@ -181,6 +182,16 @@ Verify the symbol artifacts:
     sha256sum -c checksums.sha256
 )
 ```
+
+The default crash selection is `lab05`. The same artifact selector used by
+`make collect` can be passed to the symbol helper:
+
+```bash
+make symbols CRASH_LAB=lab05
+```
+
+Crash evidence remains under `artifacts/<lab>/<timestamp>`. Kernel symbols
+remain under the shared `artifacts/symbols/<kernel-package-version>` cache.
 
 ## 5. Start `crash`
 

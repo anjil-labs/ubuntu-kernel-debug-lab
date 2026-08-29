@@ -25,7 +25,7 @@ help:
 	  '  make verify            Verify the provisioned lab environment' \
 	  '  make panic             Panic ONLY the disposable guest' \
 	  '  make collect           Export the newest kdump and supporting crash evidence' \
-	  '  make symbols           Download and verify matching kernel debug symbols' \
+	  '  make symbols           Prepare matching symbols for the selected crash lab' \
 	  '  make kdump-configure   Configure crashkernel + kdump in the guest' \
 	  '  make module-build      Build the teaching kernel module in the guest' \
 	  '  make module-panic      Panic via the teaching kernel module' \
@@ -95,7 +95,7 @@ collect:
 
 symbols: controller-up
 	$(COMPOSE) exec -T -u root lab-controller apt-get update
-	$(COMPOSE) exec -T lab-controller ./scripts/get-debug-symbols.sh
+	$(COMPOSE) exec -T -e CRASH_LAB=$(CRASH_LAB) lab-controller ./scripts/get-debug-symbols.sh
 
 verify:
 	$(COMPOSE) exec -T lab-controller ./scripts/verify.sh

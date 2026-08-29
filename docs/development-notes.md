@@ -92,8 +92,16 @@ Short notes from setup and debugging work. These are kept where a finding change
 - Unloaded the module and confirmed the module, device node and `/proc/misc` registration were removed
 - Recreated the Docker controller after an OCI mount namespace error. The existing QEMU guest and pinned kernel remained valid, so a full lab rebuild was not required
 
-## Current follow up
+## 29 August 2026 - Lab 05 clean-controller regression
 
-- TODO: Run a clean-controller regression of the new Lab 05 artifact path and `make symbols` helper
+- Recreated the controller and verified the pinned `6.8.0-124-generic` guest and analysis tooling
+- Collected a new crash under `artifacts/lab05/<timestamp>` and confirmed the flattened dump, reconstructed `vmcore` and crash metadata were retained
+- Removed the existing symbol cache and ran `make symbols` from a clean symbol state
+- Downloaded the exact `linux-image-unsigned-6.8.0-124-generic-dbgsym=6.8.0-124.124` package and extracted the matching `vmlinux`
+- Verified the extracted `vmlinux` Build ID and matching-kernel check
+- Moved the kernel symbol cache to `artifacts/symbols/<kernel-package-version>` so crash evidence remains lab specific while symbols remain shared by kernel build
+- Updated `make symbols` to accept the same `CRASH_LAB` selector as `make collect`
+
+## Current follow up
 - TODO: Complete Lab 08 with read/write callbacks and the user/kernel memory transfer exercises
 - TODO: Test KVM through Docker Desktop later. Keep TCG as the Windows path until KVM has been tested properly
