@@ -125,3 +125,43 @@ Normal progress uses `[Info]`. Warnings use `[Warning]`. Failures use `[Error]`.
 Debug traces show script and function entry/exit. Sending debug output to stderr lets helpers such as `lab_host_kind()` still return data on stdout.
 
 Wrapper scripts that replace themselves with QEMU or Docker Compose record a handoff trace instead of inventing an exit status that does not exist yet.
+
+## Embedded Linux build architecture
+
+Lab 15 adds two build environments without changing the crash isolation model.
+The generated images are exported back to the repository and booted by QEMU in
+the existing controller.
+
+```text
+Windows 11 / WSL2 or native Linux
+│
+└── Docker
+    ├── buildroot-builder
+    │   ├── BR2_EXTERNAL project tree from the repository
+    │   ├── Buildroot work and download volumes
+    │   └── artifacts/lab15/buildroot/
+    │       ├── bzImage
+    │       └── rootfs.ext2
+    │
+    ├── yocto-builder
+    │   ├── Kas project configuration
+    │   ├── project OpenEmbedded layer
+    │   ├── build, download and sstate volumes
+    │   └── artifacts/lab15/yocto/
+    │       ├── bzImage
+    │       └── rootfs.ext4
+    │
+    └── lab-controller
+        └── QEMU x86-64
+            └── boot and runtime verification
+```
+
+The source checkout is mounted read only into both build containers. Buildroot
+and Yocto write their large working trees and reusable caches to Docker volumes.
+Only the kernel, root filesystem, checksums, build metadata and runtime logs are
+kept under `artifacts/lab15/`.
+
+Keeping the build environments separate avoids adding the Buildroot and
+OpenEmbedded host dependencies to `lab-controller`. The same QEMU runtime is
+used for both generated images so the comparison stays focused on the build
+systems rather than differences in the execution environment.

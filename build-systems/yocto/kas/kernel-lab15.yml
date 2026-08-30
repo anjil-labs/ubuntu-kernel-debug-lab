@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright (c) 2026 Anjil Alyas
+# Author: Anjil Alyas
+
+header:
+  version: 14
+
+build_system: openembedded
+machine: qemux86-64
+distro: poky
+target: kernel-lab15-image
+
+repos:
+  # Mount the current project as a local Kas repository so the custom layer
+  # and common component source are used without copying them into Poky.
+  kernel-lab:
+    path: /repo
+    layers:
+      build-systems/yocto/meta-kernel-lab:
+
+  # Keep the upstream branch for context and pin the exact release commit.
+  # Kas verifies that the pinned commit belongs to the configured branch.
+  poky:
+    url: https://git.yoctoproject.org/poky
+    branch: scarthgap
+    commit: bb98354685781296e3b3737e7762412100f359c2
+    layers:
+      meta:
+      meta-poky:
+      meta-yocto-bsp:
+
+# Forward the persistent cache paths supplied by the container to BitBake.
+# A null value tells Kas to pass through the existing environment value.
+env:
+  DL_DIR: null
+  SSTATE_DIR: null

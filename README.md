@@ -18,7 +18,9 @@ The curriculum starts with the diagnostic workflow described in OneUptime's *How
 - inspect previous boot kernel logs
 - configure `kdump` and understand `crashkernel`/`kexec`
 - progress to `vmcore`, matching symbols and the `crash` utility
-- match a faulty kernel module to a backtrace and source
+- match a faulty kernel module to a backtrace and source code
+- build and boot minimal embedded Linux images with Buildroot and Yocto
+- compare Buildroot package state and ccache with BitBake task state and sstate
 
 See [`docs/source-notes.md`](docs/source-notes.md) for source attribution and scope.
 
@@ -268,9 +270,10 @@ make vm-wait
 | 09 | Misc character driver read path | implemented |
 | 10 | Misc character driver write path | implemented |
 | 11 | Synthetic platform device and driver binding | implemented |
-| 12 | Dynamic fault-path module | planned |
-| 13 | Boot/root filesystem failure | planned |
-| 14 | Incident challenge | planned |
+| 15 | Buildroot and Yocto embedded Linux integration and caching | implemented |
+| 16 | Loadable out-of-tree kernel driver and custom root filesystem components | planned |
+| 17 | Built-in kernel driver integration | planned |
+| 18 | Controlled crash and failure scenarios | planned |
 
 ## Useful targets
 
@@ -295,11 +298,22 @@ make driver-build   MODULE=[module folder] e.g.kernel_lab08
 make driver-load    MODULE=[module folder] e.g.kernel_lab08
 make driver-unload  MODULE=[module folder] e.g.kernel_lab08
 make platform-build MODULE=[module folder] e.g.platform_lab11
+make buildroot-build
+make buildroot-refresh
+make buildroot-run
+make yocto-build
+make yocto-rebuild
+make yocto-run
 make vm-reboot
 make vm-reset
 make vm-stop
 make lint
 ```
+
+Lab 15 build-state and cache experiments have their own concise scenario
+commands and evidence layout. See
+[`labs/15-buildroot-yocto-integration/scenarios.md`](labs/15-buildroot-yocto-integration/scenarios.md)
+rather than duplicating the test catalogue here.
 
 ## Design decisions
 
@@ -326,6 +340,16 @@ Checksum the Ubuntu image and keep it unchanged. Crash exercises only change the
 ### Destructive scripts have a fixed target
 
 The panic script does not accept a hostname. It only connects to the QEMU guest inside the controller and checks the VM hostname and readiness marker before sending SysRq. The command still needs care. It is harder to point at the wrong machine.
+
+### Embedded Linux builders stay separate from the crash controller
+
+The embedded Linux labs use dedicated Buildroot and Yocto/Kas build environments. Large build
+trees, downloads and caches stay in Docker volumes. Shared orchestration helpers
+live directly under `scripts/` and use short build-system targets such as
+`buildroot-build` and `yocto-build`, so later labs can reuse the same entry points.
+The generated Lab 15 kernel and root filesystem are exported to `artifacts/lab15/`
+and booted with the existing `lab-controller` QEMU tooling. This keeps embedded
+build dependencies out of the kernel crash-analysis container.
 
 ### Hosted CI does not run panic tests
 

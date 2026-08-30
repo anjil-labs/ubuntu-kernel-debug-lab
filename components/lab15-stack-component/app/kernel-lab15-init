@@ -1,0 +1,22 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+#
+# Copyright (c) 2026 Anjil Alyas
+# Author: Anjil Alyas
+#
+# Run the Lab 15 component as the target image boot verification step.
+
+printf '%s\n' '[Info] Lab 15 runtime verification [start]'
+/usr/bin/kernel_lab15ctl
+rc=$?
+printf '[Info] Lab 15 runtime verification [complete] [rc=%s]\n' "$rc"
+
+# A forced shutdown keeps the automated QEMU check independent of the normal
+# init system used by either embedded Linux build.
+poweroff -f
+
+# If shutdown is unavailable, keep PID 1 alive so the kernel does not panic
+# because the verification init process returned.
+while :; do
+    sleep 1
+done

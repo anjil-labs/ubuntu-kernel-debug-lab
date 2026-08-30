@@ -30,3 +30,58 @@ services:
       - "${SSH_HOST_PORT:-2222}:2222"
     volumes:
       - ./:/workspace
+
+  buildroot-builder:
+    profiles: ["embedded-build"]
+    build:
+      context: .
+      dockerfile: docker/buildroot-builder/Dockerfile
+    working_dir: /workspace
+    init: true
+    environment:
+      DEBUG: ${DEBUG:-0}
+      USER_ID: ${LAB_UID:-1000}
+      GROUP_ID: ${LAB_GID:-1000}
+    volumes:
+      - ./:/workspace:ro
+      - ./artifacts/lab15/buildroot:/export
+      - lab15-buildroot-work:/work
+      - lab15-buildroot-output:/output
+      - lab15-buildroot-downloads:/downloads
+      - lab15-buildroot-ccache:/ccache
+
+  yocto-builder:
+    profiles: ["embedded-build"]
+    image: ghcr.io/siemens/kas/kas:5.4-debian-bookworm
+    working_dir: /repo
+    # The Kas entrypoint starts as root so it can map USER_ID/GROUP_ID, then
+    # runs the build as that non-root user. Volume preparation also needs root.
+    user: root
+    init: true
+    environment:
+      DEBUG: ${DEBUG:-0}
+      USER_ID: ${LAB_UID:-1000}
+      GROUP_ID: ${LAB_GID:-1000}
+      KAS_WORK_DIR: /work
+      KAS_BUILD_DIR: /build
+      DL_DIR: /downloads
+      SSTATE_DIR: /sstate
+    volumes:
+      - ./:/repo:ro
+      - ./artifacts/lab15/yocto:/export
+      # Keep the large work tree and reusable caches on Docker's Linux
+      # filesystem rather than in the repository checkout.
+      - lab15-yocto-work:/work
+      - lab15-yocto-build:/build
+      - lab15-yocto-downloads:/downloads
+      - lab15-yocto-sstate:/sstate
+
+volumes:
+  lab15-buildroot-work:
+  lab15-buildroot-output:
+  lab15-buildroot-downloads:
+  lab15-buildroot-ccache:
+  lab15-yocto-work:
+  lab15-yocto-build:
+  lab15-yocto-downloads:
+  lab15-yocto-sstate:

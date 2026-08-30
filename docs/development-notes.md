@@ -159,6 +159,43 @@ Short notes from setup and debugging work. These are kept where a finding change
 - Added Linux 6.8 source coverage for the misc device, VFS, user access, module lifecycle and platform driver APIs used across Labs 08 to 11
 - Updated the repository licensing note so all kernel module C source under `modules/` is identified as GPL-2.0-only while scripts, documentation and supporting build files remain MIT
 
+## 30 August 2026 - Lab 15 Buildroot and Yocto baseline
+
+- Added a common MIT licensed C userspace component for both embedded Linux build paths
+- Added a Buildroot `BR2_EXTERNAL` tree with a project package and qemu x86-64 defconfig
+- Pinned Buildroot to the maintained 2025.02.17 LTS release and verified the expected upstream tag commit in the build script
+- Added a Scarthgap `meta-kernel-lab` layer with a BitBake application recipe and minimal image recipe
+- Pinned the Yocto path to the official Poky commit for Scarthgap 5.0.19
+- Added the official Kas 5.4 Debian 12 container as the Yocto build environment
+- Kept Buildroot and Yocto work trees, downloads and caches in Docker volumes rather than the repository filesystem
+- Exported only the kernel, root filesystem, checksums and build identity metadata under `artifacts/lab15`
+- Reused the existing `lab-controller` QEMU binary for runtime verification of both generated images
+- Kept Lab 15 focused on userspace build-system integration and build reuse. Kernel module integration moves to Lab 16 and controlled failure scenarios move to Lab 18
+- First Yocto/Kas run reached the official Kas 5.4 container but failed while creating `/build/CACHEDIR.TAG` because the Docker named volume was owned by root and the Kas entrypoint had switched to the mapped non-root build user
+- Added a small root-only volume preparation step that changes only the four Yocto volume roots to the mapped host UID/GID before the normal Kas entrypoint runs. Existing build content remains owned by the build user and is not recursively changed on each build
+- Completed the cold Yocto build with 4095 tasks and verified the exported `bzImage` and `rootfs.ext4` under QEMU. The target reported `Build system [Yocto]`, kernel `6.6.142-yocto-standard` and runtime result `rc=0`
+- Repeated the unchanged Yocto build with the same `/build` volume. BitBake reported all 4095 tasks current and did not need to rerun any task
+- Changed the common application source and Lab 15 metadata during the coding-style update. BitBake reran 27 of 4095 tasks while 4068 remained current, which showed bounded dependency invalidation rather than a full rebuild
+- Added a controlled sstate rebuild target that clears only `/build` while preserving `/work`, `/downloads` and `/sstate`. This separates shared-state restoration from normal reuse of the active BitBake build tree
+- Ran the controlled sstate rebuild with a fresh `/build`. BitBake reparsed all 922 recipes from an empty dependency cache, then reported `Wanted 1869 Local 1857 Mirrors 0 Missed 12 Current 0` for a 99 percent sstate match. Only 30 of 4095 tasks reran, and the rebuilt image passed the QEMU runtime check with `rc=0`
+- Added Buildroot and Yocto blueprint documents that trace each custom configuration file from project source through image generation and runtime verification
+- Completed the Buildroot 2025.02.17 baseline and exported `bzImage` plus `rootfs.ext2`. QEMU mounted the ext2 root filesystem, started the Lab 15 helper as PID 1 and the target reported Buildroot, kernel `6.12.27`, x86-64 and `rc=0`
+- Repeated the unchanged Buildroot build with the same `/output` volume. Package compilation was skipped while target finalization and `rootfs.ext2` generation still ran, and the complete command finished in 12.234 seconds
+- Added a Buildroot component rebuild path for local source development. The package uses `SITE_METHOD=local`, so the target runs `kernel-lab15ctl-dirclean` to remove only that package work directory and stamps before the normal image build copies the current source again
+- Added a visible component version to the common application so the Buildroot source invalidation experiment can be verified from the target runtime log
+- Ran the Buildroot local-source invalidation experiment. An ordinary build after the repository source change completed in 11.781 seconds and still booted the previously built component, which confirmed that the satisfied package stamps did not follow the changed local file automatically
+- Ran `kernel-lab15ctl-dirclean` through the component rebuild path. The refresh completed in 15.492 seconds and the target then reported `[version=1.0]`, which confirmed that the current local source had been copied and compiled again
+- Added repeatable Lab 15 scenario targets for Buildroot cold, unchanged and component-code-change builds plus Yocto cold, unchanged, component-code-change and local-sstate builds. Each scenario checks its expected runtime or build-state behaviour and retains evidence under `artifacts/lab15/scenarios`
+- Added controlled cold reset helpers. Buildroot cold state clears `/output` and `/downloads` while preserving the pinned `/work` checkout. Yocto cold state clears `/build`, `/downloads` and `/sstate` while preserving the pinned Poky checkout under `/work`
+- Added a shared component-code-change fixture that temporarily changes the component version from `1.0` to `1.1`, restores the exact source file on exit and restores the final generated image to version `1.0` after a successful scenario
+- Enabled Buildroot's integrated ccache and placed `/ccache` in a persistent Docker volume separate from `/output` and `/downloads`
+- Split the Lab 15 Buildroot package compile and link commands so the `kernel_lab15ctl.c` compilation uses ccache's single-source `-c` path while the final link remains a normal compiler-driver invocation
+- Added a repeatable Buildroot compiler-cache scenario that clears ccache, measures an initial miss, forces the identical package compilation to demonstrate a hit, then edits `kernel_lab15ctl.c` and expects a miss before restoring the version `1.0` baseline
+- Use ccache `--print-stats` counters for automated assertions. The normal `ccache-stats` output is retained for people to inspect but is not treated as a stable parsing interface
+- Existing Lab 15 `/output` trees may contain a target toolchain wrapper built before `BR2_CCACHE` was enabled. The ccache scenario now detects that transition and uses Buildroot `host-gcc-final-rebuild` only when needed to regenerate the wrapper with ccache support before measurements start
+- Completed the Buildroot compiler-cache scenario on the supported host. The empty-cache compile recorded 1 cacheable call, 0 hits and 1 miss. Repeating the identical forced compile recorded 1 hit and 0 misses. Editing `kernel_lab15ctl.c` from version `1.0` to `1.1` recorded 0 hits and 1 miss, and the QEMU target reported runtime version `1.1`. Cleanup restored both the repository file and runtime image to version `1.0`
+- Lab 15 is complete at the build-system and cache boundary. Loadable out-of-tree kernel module integration moves to Lab 16, built-in driver integration moves to Lab 17, and controlled crash and failure scenarios move to Lab 18
+- Moved the embedded build helpers from `scripts/lab15/` into the shared `scripts/` directory and shortened their Make entry points to reusable two-word names such as `buildroot-build`, `buildroot-code`, `yocto-build` and `yocto-sstate`
+
 ## Current follow up
-- TODO: Add Lab 12 with bounded dynamic fault paths and multiple controlled fault types
 - TODO: Test KVM through Docker Desktop later. Keep TCG as the Windows path until KVM has been tested properly

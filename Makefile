@@ -7,8 +7,15 @@ SHELL := /bin/bash
 COMPOSE := ./scripts/compose.sh
 CRASH_LAB ?= lab05
 MODULE ?= kernel_lab08
+BUILDROOT_DEFCONFIG ?= kernel_lab15_x86_64_defconfig
+BUILDROOT_COMPONENT ?= kernel-lab15ctl
+YOCTO_KAS ?= /repo/build-systems/yocto/kas/kernel-lab15.yml
+YOCTO_IMAGE ?= kernel-lab15-image
 
-.PHONY: help preflight doctor build setup controller-up controller-down vm-start vm-stop vm-wait vm-shell vm-status vm-reset vm-reboot serial serial-log panic collect symbols verify kdump-configure module-build module-panic driver-build driver-load driver-unload platform-build lint clean
+.PHONY: help preflight doctor build setup controller-up controller-down vm-start vm-stop vm-wait vm-shell vm-status vm-reset vm-reboot serial serial-log panic collect symbols verify kdump-configure module-build module-panic driver-build driver-load driver-unload platform-build
+.PHONY: buildroot-build buildroot-refresh buildroot-reset buildroot-run ccache-prepare ccache-reset ccache-zero ccache-stats ccache-print buildroot-cold buildroot-incremental buildroot-code buildroot-ccache
+.PHONY: yocto-build yocto-rebuild yocto-reset yocto-run yocto-cold yocto-incremental yocto-code yocto-sstate
+.PHONY: lint clean
 
 help:
 	@printf '%s\n' \
@@ -34,6 +41,20 @@ help:
 	  '  make driver-load       Load the selected misc driver module in the guest' \
 	  '  make driver-unload     Unload the misc driver module from the guest' \
 	  '  make platform-build    Build the selected platform-driver lab modules' \
+	  '  make buildroot-build    Build the configured Buildroot image' \
+	  '  make buildroot-refresh  Re-copy and rebuild the configured Buildroot component' \
+	  '  make buildroot-run      Boot and verify the Buildroot image' \
+	  '  make buildroot-incremental Run the Buildroot unchanged-build scenario' \
+	  '  make buildroot-code     Run the Buildroot component-code-change scenario' \
+	  '  make buildroot-ccache   Run the Buildroot compiler-cache scenario' \
+	  '  make yocto-build        Build the configured Yocto image with Kas' \
+	  '  make yocto-rebuild      Rebuild Yocto with a fresh active build tree' \
+	  '  make yocto-run          Boot and verify the Yocto image' \
+	  '  make yocto-incremental Run the Yocto unchanged-build scenario' \
+	  '  make yocto-code         Run the Yocto component-code-change scenario' \
+	  '  make yocto-sstate       Run the Yocto local-sstate scenario' \
+	  '  make buildroot-cold     Run a destructive Buildroot cold-build scenario' \
+	  '  make yocto-cold         Run a destructive Yocto cold-build scenario' \
 	  '  make vm-reboot         Reboot the guest cleanly' \
 	  '  make vm-reset          Destroy/recreate the disposable VM overlay' \
 	  '  make vm-stop           Stop QEMU' \
@@ -126,8 +147,106 @@ driver-unload:
 platform-build:
 	$(COMPOSE) exec -T -e MODULE=$(MODULE) lab-controller ./scripts/build-platform-lab-module.sh
 
+buildroot-build:
+	mkdir -p artifacts/lab15/buildroot
+	$(COMPOSE) --profile embedded-build build buildroot-builder
+	$(COMPOSE) --profile embedded-build run --rm \
+		-e BUILDROOT_DEFCONFIG=$(BUILDROOT_DEFCONFIG) \
+		-e BUILDROOT_COMPONENT_PACKAGE=$(BUILDROOT_COMPONENT) \
+		buildroot-builder ./scripts/buildroot-build.sh
+
+# The package uses SITE_METHOD=local, so Buildroot copies the project component
+# files into its package work directory. Dirclean forces those files to be copied again.
+buildroot-refresh:
+	mkdir -p artifacts/lab15/buildroot
+	$(COMPOSE) --profile embedded-build build buildroot-builder
+	$(COMPOSE) --profile embedded-build run --rm \
+		-e BUILDROOT_DEFCONFIG=$(BUILDROOT_DEFCONFIG) \
+		-e BUILDROOT_COMPONENT_PACKAGE=$(BUILDROOT_COMPONENT) \
+		-e BUILDROOT_COMPONENT_REBUILD=1 \
+		buildroot-builder ./scripts/buildroot-build.sh
+
+# Cold means no Buildroot output, download cache or compiler cache. The pinned
+# /work checkout is kept so the scenario measures the build rather than Git clone time.
+buildroot-reset:
+	$(COMPOSE) --profile embedded-build build buildroot-builder
+	$(COMPOSE) --profile embedded-build run --rm -e BUILDROOT_RESET_MODE=cold buildroot-builder ./scripts/buildroot-reset.sh
+
+buildroot-run: controller-up
+	$(COMPOSE) exec -T -e BUILD_SYSTEM=buildroot lab-controller ./scripts/embedded-run.sh
+
+ccache-prepare:
+	$(COMPOSE) --profile embedded-build run --rm -e BUILDROOT_CCACHE_ACTION=prepare buildroot-builder ./scripts/buildroot-ccache.sh
+
+ccache-reset:
+	$(COMPOSE) --profile embedded-build run --rm -e BUILDROOT_CCACHE_ACTION=reset buildroot-builder ./scripts/buildroot-ccache.sh
+
+ccache-zero:
+	$(COMPOSE) --profile embedded-build run --rm -e BUILDROOT_CCACHE_ACTION=zero-stats buildroot-builder ./scripts/buildroot-ccache.sh
+
+ccache-stats:
+	$(COMPOSE) --profile embedded-build run --rm -e BUILDROOT_CCACHE_ACTION=stats buildroot-builder ./scripts/buildroot-ccache.sh
+
+# Scenario assertions consume ccache's stable tab-separated counters rather than
+# parsing the human-readable summary printed by the target above.
+ccache-print:
+	$(COMPOSE) --profile embedded-build run --rm -e BUILDROOT_CCACHE_ACTION=print-stats buildroot-builder ./scripts/buildroot-ccache.sh
+
+buildroot-cold:
+	./scripts/build-scenario.sh buildroot-cold
+
+buildroot-incremental:
+	./scripts/build-scenario.sh buildroot-incremental
+
+buildroot-code:
+	./scripts/build-scenario.sh buildroot-code-change
+
+buildroot-ccache:
+	./scripts/build-scenario.sh buildroot-ccache
+
+# Prepare new Docker volume roots before the Kas entrypoint drops privileges.
+# BitBake itself remains a non-root build.
+yocto-build:
+	mkdir -p artifacts/lab15/yocto
+	$(COMPOSE) --profile embedded-build pull yocto-builder
+	$(COMPOSE) --profile embedded-build run --rm --entrypoint /bin/bash yocto-builder /repo/scripts/yocto-volumes.sh
+	$(COMPOSE) --profile embedded-build run --rm yocto-builder build $(YOCTO_KAS)
+	$(COMPOSE) --profile embedded-build run --rm -e YOCTO_IMAGE=$(YOCTO_IMAGE) yocto-builder shell $(YOCTO_KAS) -c '/repo/scripts/yocto-export.sh'
+
+# Start with an empty BitBake build tree while keeping downloads and sstate.
+# This separates shared-state restoration from normal incremental build reuse.
+yocto-rebuild:
+	mkdir -p artifacts/lab15/yocto
+	$(COMPOSE) --profile embedded-build pull yocto-builder
+	$(COMPOSE) --profile embedded-build run --rm --entrypoint /bin/bash yocto-builder /repo/scripts/yocto-volumes.sh
+	$(COMPOSE) --profile embedded-build run --rm --entrypoint /bin/bash yocto-builder /repo/scripts/yocto-reset.sh
+	$(COMPOSE) --profile embedded-build run --rm yocto-builder build $(YOCTO_KAS)
+	$(COMPOSE) --profile embedded-build run --rm -e YOCTO_IMAGE=$(YOCTO_IMAGE) yocto-builder shell $(YOCTO_KAS) -c '/repo/scripts/yocto-export.sh'
+
+# Cold means no BitBake build tree, source downloads or local sstate. The Poky
+# checkout in /work is preserved so the scenario does not measure clone time.
+yocto-reset:
+	$(COMPOSE) --profile embedded-build pull yocto-builder
+	$(COMPOSE) --profile embedded-build run --rm --entrypoint /bin/bash yocto-builder /repo/scripts/yocto-volumes.sh
+	$(COMPOSE) --profile embedded-build run --rm --entrypoint /bin/bash -e YOCTO_RESET_MODE=cold yocto-builder /repo/scripts/yocto-reset.sh
+
+yocto-run: controller-up
+	$(COMPOSE) exec -T -e BUILD_SYSTEM=yocto lab-controller ./scripts/embedded-run.sh
+
+yocto-cold:
+	./scripts/build-scenario.sh yocto-cold
+
+yocto-incremental:
+	./scripts/build-scenario.sh yocto-incremental
+
+yocto-code:
+	./scripts/build-scenario.sh yocto-code-change
+
+yocto-sstate:
+	./scripts/build-scenario.sh yocto-sstate
+
 lint: controller-up
-	$(COMPOSE) exec -T lab-controller bash -lc 'find scripts vm -type f -name "*.sh" -print0 | xargs -0 shellcheck'
+	$(COMPOSE) exec -T lab-controller bash -lc 'find scripts vm docker -type f -name "*.sh" -print0 | xargs -0 shellcheck'
 	$(COMPOSE) config --quiet
 
 clean: vm-stop

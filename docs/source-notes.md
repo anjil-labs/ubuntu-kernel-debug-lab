@@ -119,3 +119,32 @@ command line options.
 Add future external explanations, examples or implementations here or beside
 the relevant lab. If source code is copied or adapted, keep the attribution and
 licence terms required by that source.
+
+## Buildroot and Yocto integration
+
+Lab 15 uses Buildroot and the Yocto Project as independent embedded Linux build
+paths for the same project userspace source.
+
+Buildroot is pinned to the 2025.02.17 LTS tag. The protected upstream tag
+resolves to commit `d0820dd09916edcefc44e525355afbea30d5bee4`. The external
+tree layout and package integration follow the Buildroot manual sections for
+`BR2_EXTERNAL` and adding packages. The Lab 15 defconfig starts from Buildroot's
+upstream `qemu_x86_64_defconfig` for that release and adds the project package
+selection.
+
+The Yocto path uses the Scarthgap 5.0.19 LTS release. The official release notes
+identify Poky commit `bb98354685781296e3b3737e7762412100f359c2`, which is
+pinned in the Kas configuration. The local `meta-kernel-lab` layer contains the
+project recipe and image metadata.
+
+Kas 5.4 is used as the build setup tool. Its documented project configuration
+format supports fixed repository commits and local layers. The official
+`5.4-debian-bookworm` container keeps the OpenEmbedded build host separate from
+the existing kernel-debug controller.
+
+- https://buildroot.org/downloads/manual/manual.html
+- https://gitlab.com/buildroot.org/buildroot/-/tags/2025.02.17
+- https://docs.yoctoproject.org/scarthgap/
+- https://docs.yoctoproject.org/scarthgap/migration-guides/release-notes-5.0.19.html
+- https://kas.readthedocs.io/en/5.4/userguide/project-configuration.html
+- https://kas.readthedocs.io/en/5.4/userguide/kas-container.html
