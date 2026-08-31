@@ -1,0 +1,5 @@
+# Expose the Lab 16 userspace verifier and target-side init/console helpers.
+config BR2_PACKAGE_KERNEL_LABCTL
+	bool "kernel-labctl"
+	help
+	  Install the Lab 16 userspace driver verification tool and PID 1 helper.

@@ -21,6 +21,8 @@ The curriculum starts with the diagnostic workflow described in OneUptime's *How
 - match a faulty kernel module to a backtrace and source code
 - build and boot minimal embedded Linux images with Buildroot and Yocto
 - compare Buildroot package state and ccache with BitBake task state and sstate
+- compose the same project-owned kernel modules and userspace tools into Buildroot and Yocto images
+- keep either generated image running and inspect it through a persistent interactive serial console
 
 See [`docs/source-notes.md`](docs/source-notes.md) for source attribution and scope.
 
@@ -271,9 +273,11 @@ make vm-wait
 | 10 | Misc character driver write path | implemented |
 | 11 | Synthetic platform device and driver binding | implemented |
 | 15 | Buildroot and Yocto embedded Linux integration and caching | implemented |
-| 16 | Loadable out-of-tree kernel driver and custom root filesystem components | planned |
-| 17 | Built-in kernel driver integration | planned |
-| 18 | Controlled crash and failure scenarios | planned |
+| 16 | Custom system composition with loadable modules and root filesystem components | implemented |
+| 17 | Device Tree platform integration | planned |
+| 18 | Built-in Device Tree-backed driver integration | planned |
+| 19 | Reusable fault-injection engine | planned |
+| 20 | Controlled crash and failure scenarios | planned |
 
 ## Useful targets
 
@@ -294,19 +298,26 @@ make symbols
 make kdump-configure
 make module-build
 make module-panic
-make driver-build   MODULE=[module folder] e.g.kernel_lab08
-make driver-load    MODULE=[module folder] e.g.kernel_lab08
-make driver-unload  MODULE=[module folder] e.g.kernel_lab08
-make platform-build MODULE=[module folder] e.g.platform_lab11
+make driver-build    MODULE=[module folder] e.g.kernel_lab08
+make driver-load     MODULE=[module folder] e.g.kernel_lab08
+make driver-unload   MODULE=[module folder] e.g.kernel_lab08
+make platform-build  MODULE=[module folder] e.g.platform_lab11
 make buildroot-build
 make buildroot-refresh
 make buildroot-run
 make yocto-build
 make yocto-rebuild
 make yocto-run
-make vm-reboot
-make vm-reset
-make vm-stop
+make buildroot-build PROFILE=lab16
+make buildroot-run   PROFILE=lab16
+make yocto-build     PROFILE=lab16
+make yocto-run       PROFILE=lab16
+
+# Keep either generated image running and attach ttyS0 from another terminal.
+make image-start     PROFILE=lab16 SYSTEM=buildroot
+make image-status
+make image-serial
+make image-stop
 make lint
 ```
 
@@ -314,6 +325,14 @@ Lab 15 build-state and cache experiments have their own concise scenario
 commands and evidence layout. See
 [`labs/15-buildroot-yocto-integration/scenarios.md`](labs/15-buildroot-yocto-integration/scenarios.md)
 rather than duplicating the test catalogue here.
+
+Lab 16 reuses the same embedded build targets with `PROFILE=lab16`. Both
+validated images contain the reusable misc driver, the Lab 11 platform device
+and driver, the Lab 06 panic module, userspace verification tools and a
+persistent interactive serial-console path. See
+[`labs/16-custom-system-composition/README.md`](labs/16-custom-system-composition/README.md)
+for the component inventory, safe runtime checks and interactive serial-console
+workflow.
 
 ## Design decisions
 
@@ -347,9 +366,10 @@ The embedded Linux labs use dedicated Buildroot and Yocto/Kas build environments
 trees, downloads and caches stay in Docker volumes. Shared orchestration helpers
 live directly under `scripts/` and use short build-system targets such as
 `buildroot-build` and `yocto-build`, so later labs can reuse the same entry points.
-The generated Lab 15 kernel and root filesystem are exported to `artifacts/lab15/`
-and booted with the existing `lab-controller` QEMU tooling. This keeps embedded
-build dependencies out of the kernel crash-analysis container.
+Generated embedded kernels and root filesystems are exported under
+`artifacts/<profile>/` and booted with the existing `lab-controller` QEMU
+tooling. This keeps embedded build dependencies out of the kernel
+crash-analysis container.
 
 ### Hosted CI does not run panic tests
 
@@ -400,11 +420,12 @@ If a later run fails, capture the evidence first. The commands above help separa
 
 ## Roadmap
 
-1. Add the dynamic fault-path module with bounded random call chains and multiple controlled fault types
-2. Add a controlled boot/root filesystem failure exercise
-3. Finish with an incident challenge that reuses the earlier tools without giving away the diagnosis
-4. Investigate optional Windows acceleration only after the TCG path remains stable
-5. Add an ARM64 QEMU `virt` variant after the x86-64 path is stable
+1. Lab 16 custom system composition is complete on Buildroot and Yocto
+2. Introduce Device Tree platform integration in Lab 17, preferably with ARM64 QEMU `virt` if practical
+3. Move the same Device Tree-backed driver into the kernel with Kconfig and Kbuild in Lab 18
+4. Introduce the reusable fault-injection engine in Lab 19 with faults disabled by default
+5. Exercise deterministic, reproducible random and integration failures in Lab 20
+6. Investigate optional Windows acceleration only after the TCG path remains stable
 
 ## References
 

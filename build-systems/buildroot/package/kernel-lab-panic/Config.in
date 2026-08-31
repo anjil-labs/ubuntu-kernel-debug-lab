@@ -1,0 +1,6 @@
+# Expose panic_lab as an image component without making runtime loading automatic.
+config BR2_PACKAGE_KERNEL_LAB_PANIC
+	bool "kernel-lab-panic"
+	depends on BR2_LINUX_KERNEL
+	help
+	  Build and install the panic_lab teaching module without loading it.

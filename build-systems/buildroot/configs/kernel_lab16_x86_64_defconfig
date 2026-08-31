@@ -1,0 +1,48 @@
+# Lab 16 Buildroot image definition.
+#
+# Selected by `make buildroot-build PROFILE=lab16`. This file controls the
+# generated x86_64 kernel/rootfs shape and enables the project packages that are
+# composed into the Lab 16 image. It starts from Buildroot's QEMU x86_64 example
+# for the pinned 2025.02.17 release, then adds the Lab 16 package selections.
+
+# Target architecture and reusable build support.
+BR2_x86_64=y
+BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_6_12=y
+BR2_CCACHE=y
+
+# Keep the upstream QEMU board integration used by the selected Buildroot release.
+BR2_GLOBAL_PATCH_DIR="board/qemu/patches"
+BR2_DOWNLOAD_FORCE_CHECK_HASHES=y
+BR2_SYSTEM_DHCP="eth0"
+BR2_ROOTFS_POST_BUILD_SCRIPT="board/qemu/x86_64/post-build.sh"
+BR2_ROOTFS_POST_IMAGE_SCRIPT="board/qemu/post-image.sh"
+BR2_ROOTFS_POST_SCRIPT_ARGS="$(BR2_DEFCONFIG)"
+
+# Build the kernel that every external Lab 16 module must match at runtime.
+BR2_LINUX_KERNEL=y
+BR2_LINUX_KERNEL_CUSTOM_VERSION=y
+BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="6.12.27"
+BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
+BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="board/qemu/x86_64/linux.config"
+BR2_LINUX_KERNEL_NEEDS_HOST_LIBELF=y
+
+# The lab-controller QEMU runner boots this ext2 root filesystem directly.
+BR2_TARGET_ROOTFS_EXT2=y
+# BR2_TARGET_ROOTFS_TAR is not set
+
+# Retain the upstream QEMU-board host-tool selections from the base defconfig.
+# Runtime verification itself uses qemu-system-x86_64 from lab-controller.
+BR2_PACKAGE_HOST_QEMU=y
+BR2_PACKAGE_HOST_QEMU_SYSTEM_MODE=y
+
+# kmod provides modinfo, modprobe and module unload tools used by kernel-lab16-init.
+BR2_PACKAGE_BUSYBOX_SHOW_OTHERS=y
+BR2_PACKAGE_KMOD=y
+BR2_PACKAGE_KMOD_TOOLS=y
+
+# Project packages from build-systems/buildroot/package/. These selections pull
+# the custom kernel modules and userspace/runtime helpers into the target image.
+BR2_PACKAGE_KERNEL_LAB_DRIVER=y
+BR2_PACKAGE_KERNEL_LAB_PANIC=y
+BR2_PACKAGE_KERNEL_LAB_PLATFORM=y
+BR2_PACKAGE_KERNEL_LABCTL=y

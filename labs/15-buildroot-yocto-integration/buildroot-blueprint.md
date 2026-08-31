@@ -90,10 +90,10 @@ BR2_EXTERNAL=/workspace/build-systems/buildroot
 Buildroot then derives the external tree variable:
 
 ```text
-BR2_EXTERNAL_KERNEL_LAB15_PATH
+BR2_EXTERNAL_KERNEL_LAB_PATH
 ```
 
-The `KERNEL_LAB15` part comes from the name in `external.desc`.
+The `KERNEL_LAB` part comes from the shared external-tree name in `external.desc`.
 
 The resulting relationship is:
 
@@ -121,14 +121,14 @@ standard Buildroot metadata      BR2_EXTERNAL
 ### `external.desc`
 
 ```text
-name: KERNEL_LAB15
+name: KERNEL_LAB
 desc: Ubuntu Kernel Debug Lab Buildroot integration
 ```
 
 **Purpose:** Give the external tree a stable Buildroot name.
 
-**Effect:** Buildroot creates `BR2_EXTERNAL_KERNEL_LAB15_PATH`, which other
-project metadata can use to refer back to this external tree.
+**Effect:** Buildroot creates `BR2_EXTERNAL_KERNEL_LAB_PATH`, which project metadata in
+Lab 15 and later embedded labs can use to refer back to this external tree.
 
 **Used by:** Buildroot while it registers the `BR2_EXTERNAL` tree.
 

@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+#
+# Copyright (c) 2026 Anjil Alyas
+# Author: Anjil Alyas
+#
+# Persistent-image PID 1 entry point for Lab 16.
+#
+# QEMU selects this wrapper with init=/sbin/kernel-lab16-console. The wrapper
+# does not configure ttyS0 itself. It only tells the normal Lab 16 init script
+# to keep the guest alive after verification and start the controlling-TTY
+# helper instead of powering off.
+
+KERNEL_LAB_CONSOLE=1
+export KERNEL_LAB_CONSOLE
+
+exec /sbin/kernel-lab16-init

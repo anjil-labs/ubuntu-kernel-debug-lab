@@ -1,0 +1,7 @@
+# Expose the reusable misc-driver package to Buildroot configuration.
+# Lab 16 enables this option from kernel_lab16_x86_64_defconfig.
+config BR2_PACKAGE_KERNEL_LAB_DRIVER
+	bool "kernel-lab-driver"
+	depends on BR2_LINUX_KERNEL
+	help
+	  Build and install the reusable kernel_lab external kernel module.

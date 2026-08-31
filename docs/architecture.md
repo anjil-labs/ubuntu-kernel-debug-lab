@@ -128,9 +128,9 @@ Wrapper scripts that replace themselves with QEMU or Docker Compose record a han
 
 ## Embedded Linux build architecture
 
-Lab 15 adds two build environments without changing the crash isolation model.
-The generated images are exported back to the repository and booted by QEMU in
-the existing controller.
+The embedded labs use two build environments without changing the crash isolation
+model. A profile selects the image configuration while the same shared build and
+QEMU helpers are reused.
 
 ```text
 Windows 11 / WSL2 or native Linux
@@ -139,7 +139,7 @@ Windows 11 / WSL2 or native Linux
     ├── buildroot-builder
     │   ├── BR2_EXTERNAL project tree from the repository
     │   ├── Buildroot work and download volumes
-    │   └── artifacts/lab15/buildroot/
+    │   └── artifacts/<profile>/buildroot/
     │       ├── bzImage
     │       └── rootfs.ext2
     │
@@ -147,7 +147,7 @@ Windows 11 / WSL2 or native Linux
     │   ├── Kas project configuration
     │   ├── project OpenEmbedded layer
     │   ├── build, download and sstate volumes
-    │   └── artifacts/lab15/yocto/
+    │   └── artifacts/<profile>/yocto/
     │       ├── bzImage
     │       └── rootfs.ext4
     │
@@ -159,7 +159,10 @@ Windows 11 / WSL2 or native Linux
 The source checkout is mounted read only into both build containers. Buildroot
 and Yocto write their large working trees and reusable caches to Docker volumes.
 Only the kernel, root filesystem, checksums, build metadata and runtime logs are
-kept under `artifacts/lab15/`.
+kept under `artifacts/<profile>/`. Lab 15 exports userspace integration images.
+Lab 16 composes the reusable misc driver, platform device and driver modules,
+panic teaching module, userspace verifier and serial-console glue into both
+generated root filesystems.
 
 Keeping the build environments separate avoids adding the Buildroot and
 OpenEmbedded host dependencies to `lab-controller`. The same QEMU runtime is

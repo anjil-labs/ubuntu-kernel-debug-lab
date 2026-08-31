@@ -4,7 +4,12 @@
 # Copyright (c) 2026 Anjil Alyas
 # Author: Anjil Alyas
 #
-# Export bootable artifacts from a completed Yocto build.
+# Export the selected kernel/rootfs pair from a completed Yocto build.
+#
+# This script runs inside `kas shell`, after BitBake has finished. YOCTO_IMAGE,
+# YOCTO_MACHINE and EMBEDDED_PROFILE identify the deploy artifacts to copy.
+# It dereferences Yocto deploy symlinks so artifacts/<profile>/yocto remains
+# usable without access to the persistent BitBake build volume.
 
 set -euo pipefail
 
@@ -18,8 +23,9 @@ enable_script_trace "yocto-export.sh"
 # at these fixed container paths.
 machine=${YOCTO_MACHINE:-qemux86-64}
 image=${YOCTO_IMAGE:-kernel-lab15-image}
+profile=${EMBEDDED_PROFILE:-lab15}
 deploy_dir="/build/tmp/deploy/images/$machine"
-export_dir=/export
+export_dir=${EMBEDDED_EXPORT_DIR:-/export/$profile/yocto}
 poky_dir=/work/poky
 kernel_image=${YOCTO_KERNEL_IMAGE:-"$deploy_dir/bzImage-$machine.bin"}
 rootfs_image=${YOCTO_ROOTFS_IMAGE:-"$deploy_dir/$image-$machine.rootfs.ext4"}
@@ -46,6 +52,7 @@ cp -L "$rootfs_image" "$export_dir/rootfs.ext4"
 
 cat > "$export_dir/build-info.txt" <<INFO
 build_system=Yocto Project
+profile=$profile
 release=scarthgap-5.0.19
 poky_commit=$poky_commit
 machine=$machine

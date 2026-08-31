@@ -1,0 +1,211 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+#
+# Copyright (c) 2026 Anjil Alyas
+# Author: Anjil Alyas
+#
+# Verify the Lab 16 custom kernel and root filesystem components.
+#
+# This script runs as PID 1 because QEMU passes init=/sbin/kernel-lab16-init.
+# It replaces the normal distribution init system for the automated image test.
+# The script mounts the virtual filesystems it needs, validates module/kernel
+# compatibility, exercises safe components, skips panic_lab, and powers off.
+# Persistent console boots set KERNEL_LAB_CONSOLE=1 through a small wrapper so
+# the same verification runs before handing ttyS0 to an interactive shell.
+
+PATH=/sbin:/usr/sbin:/bin:/usr/bin
+export PATH
+
+# Keep one final result for the whole target-side verification. Loaded-state
+# flags make cleanup possible even when a later operation fails.
+kernel_release=$(uname -r)
+rc=0
+kernel_lab_loaded=0
+platform_driver_loaded=0
+platform_device_loaded=0
+
+printf '%s\n' '[Info] Lab 16 runtime verification [start]'
+
+# The custom PID 1 bypasses the normal init system, so mount the virtual
+# filesystems needed for module state and platform-driver binding checks.
+if [ ! -r /proc/modules ]; then
+    mount -t proc proc /proc || rc=1
+fi
+
+if [ ! -d /sys/module ]; then
+    mount -t sysfs sysfs /sys || rc=1
+fi
+
+if [ -x /sbin/kernel-lab16-console ]; then
+    printf '%s\n' '[Info] Root filesystem component [kernel-lab16-console] [available] [role=PID 1 console wrapper]'
+else
+    printf '%s\n' '[Error] Root filesystem component [kernel-lab16-console] [missing] [role=PID 1 console wrapper]' >&2
+    rc=1
+fi
+
+if [ -x /usr/bin/kernel_lab_console ]; then
+    printf '%s\n' '[Info] Root filesystem component [kernel_lab_console] [available] [role=controlling TTY helper]'
+else
+    printf '%s\n' '[Error] Root filesystem component [kernel_lab_console] [missing] [role=controlling TTY helper]' >&2
+    rc=1
+fi
+
+# verify_module()
+# Description:
+#   Resolve a module through kmod, then compare the first vermagic field with
+#   the running kernel release. This catches root filesystems carrying a .ko
+#   produced by a different Buildroot or Yocto kernel build.
+# Inputs:
+#   $1 module name understood by modinfo
+#   $2 short role used only in human-readable output
+# Return:
+#   0 when the module exists and matches the running kernel, otherwise 1.
+verify_module()
+{
+    module_name=$1
+    module_role=$2
+    module_path=$(modinfo -n "$module_name" 2>/dev/null) || {
+        printf '[Error] Kernel module [%s] was not found [role=%s]\n' \
+            "$module_name" "$module_role" >&2
+        return 1
+    }
+    module_vermagic=$(modinfo -F vermagic "$module_name" 2>/dev/null) || {
+        printf '[Error] Kernel module vermagic could not be read [module=%s]\n' \
+            "$module_name" >&2
+        return 1
+    }
+
+    # vermagic begins with the kernel release and then records build features
+    # such as SMP/preempt/mod_unload, so compare the release as a prefix.
+    case "$module_vermagic" in
+        "$kernel_release "*)
+            printf '[Info] Kernel module [%s] [available] [role=%s] [path=%s]\n' \
+                "$module_name" "$module_role" "$module_path"
+            printf '[Info] Kernel module release match [passed] [module=%s] [kernel=%s]\n' \
+                "$module_name" "$kernel_release"
+            ;;
+        *)
+            printf '[Error] Kernel module release match [failed] [module=%s] [kernel=%s] [vermagic=%s]\n' \
+                "$module_name" "$kernel_release" "$module_vermagic" >&2
+            return 1
+            ;;
+    esac
+
+    return 0
+}
+
+# Verify every distinct runtime module carried forward into the generated image.
+# The Lab 08-10 misc drivers are development stages of kernel_lab, not separate
+# components that can coexist because they use the same module and device names.
+# panic_lab is checked for presence and compatibility only. Loading it would
+# deliberately panic the guest and belongs to the later fault labs.
+verify_module kernel_lab "misc character driver" || rc=1
+verify_module platform_driver_lab11 "platform driver" || rc=1
+verify_module platform_device_lab11 "synthetic platform device" || rc=1
+verify_module panic_lab "destructive panic module" || rc=1
+
+if [ "$rc" -eq 0 ]; then
+    printf '%s\n' '[Info] Destructive module [panic_lab] [load=skipped]'
+fi
+
+if [ "$rc" -eq 0 ]; then
+    if modprobe kernel_lab; then
+        kernel_lab_loaded=1
+        printf '%s\n' '[Info] Kernel module load [passed] [module=kernel_lab]'
+    else
+        printf '%s\n' '[Error] Kernel module load [failed] [module=kernel_lab]' >&2
+        rc=1
+    fi
+fi
+
+# kernel_labctl is the project-owned userspace verifier for /dev/kernel_lab.
+# Module load/unload stays here so the executable remains focused on the data path.
+if [ "$rc" -eq 0 ]; then
+    /usr/bin/kernel_labctl || rc=$?
+fi
+
+if [ "$kernel_lab_loaded" -eq 1 ]; then
+    if modprobe -r kernel_lab; then
+        printf '%s\n' '[Info] Kernel module unload [passed] [module=kernel_lab]'
+    else
+        printf '%s\n' '[Error] Kernel module unload [failed] [module=kernel_lab]' >&2
+        rc=1
+    fi
+fi
+
+# Load the driver first, then create the synthetic device. Registration of the
+# device should cause the platform bus to match it and call the driver's probe.
+if [ "$rc" -eq 0 ]; then
+    if modprobe platform_driver_lab11; then
+        platform_driver_loaded=1
+        printf '%s\n' '[Info] Platform driver load [passed] [module=platform_driver_lab11]'
+    else
+        printf '%s\n' '[Error] Platform driver load [failed] [module=platform_driver_lab11]' >&2
+        rc=1
+    fi
+fi
+
+if [ "$rc" -eq 0 ]; then
+    if modprobe platform_device_lab11; then
+        platform_device_loaded=1
+        printf '%s\n' '[Info] Platform device load [passed] [module=platform_device_lab11]'
+    else
+        printf '%s\n' '[Error] Platform device load [failed] [module=platform_device_lab11]' >&2
+        rc=1
+    fi
+fi
+
+# A successful probe creates the driver/device link below sysfs. Checking that
+# link verifies actual platform-bus binding rather than only successful modprobe.
+if [ "$rc" -eq 0 ]; then
+    if [ -e /sys/bus/platform/drivers/kernel_lab_platform/kernel_lab_platform ]; then
+        printf '%s\n' '[Info] Platform device binding [passed] [device=kernel_lab_platform] [driver=kernel_lab_platform]'
+    else
+        printf '%s\n' '[Error] Platform device binding [failed] [device=kernel_lab_platform] [driver=kernel_lab_platform]' >&2
+        rc=1
+    fi
+fi
+
+if [ "$platform_device_loaded" -eq 1 ]; then
+    if modprobe -r platform_device_lab11; then
+        printf '%s\n' '[Info] Platform device unload [passed] [module=platform_device_lab11]'
+    else
+        printf '%s\n' '[Error] Platform device unload [failed] [module=platform_device_lab11]' >&2
+        rc=1
+    fi
+fi
+
+if [ "$platform_driver_loaded" -eq 1 ]; then
+    if modprobe -r platform_driver_lab11; then
+        printf '%s\n' '[Info] Platform driver unload [passed] [module=platform_driver_lab11]'
+    else
+        printf '%s\n' '[Error] Platform driver unload [failed] [module=platform_driver_lab11]' >&2
+        rc=1
+    fi
+fi
+
+printf '[Info] Lab 16 runtime verification [complete] [rc=%s]\n' "$rc"
+
+# Interactive image runs use a separate init wrapper that sets this flag. The
+# normal automated run still powers off immediately after verification.
+if [ "${KERNEL_LAB_CONSOLE:-0}" = "1" ]; then
+    printf '%s\n' '[Info] Serial console handoff [device=/dev/ttyS0]'
+
+    # Keep PID 1 alive so disconnecting or exiting an interactive shell does
+    # not terminate init. The helper creates a session, acquires ttyS0 as its
+    # controlling terminal and then starts the shell.
+    while :; do
+        /usr/bin/kernel_lab_console /dev/ttyS0
+        shell_rc=$?
+        printf '[Warning] Interactive serial shell exited [rc=%s] [restarting]\n' "$shell_rc"
+        sleep 1
+    done
+fi
+
+poweroff -f
+
+# Keep PID 1 alive if shutdown is unavailable. Returning from init would panic
+# the kernel and hide the verification result behind an unrelated failure.
+while :; do
+    sleep 1
+done

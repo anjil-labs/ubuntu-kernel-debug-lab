@@ -13,7 +13,7 @@ KERNEL_LAB15CTL_VERSION = 1.0
 
 # Reuse the same project source from both build systems. The local site method
 # copies it into Buildroot's package work directory before the build step.
-KERNEL_LAB15CTL_SITE = $(BR2_EXTERNAL_KERNEL_LAB15_PATH)/../../components/lab15-stack-component/app
+KERNEL_LAB15CTL_SITE = $(BR2_EXTERNAL_KERNEL_LAB_PATH)/../../components/lab15-stack-component/app
 KERNEL_LAB15CTL_SITE_METHOD = local
 KERNEL_LAB15CTL_LICENSE = MIT
 KERNEL_LAB15CTL_LICENSE_FILES = LICENSE

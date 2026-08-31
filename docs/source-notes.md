@@ -148,3 +148,21 @@ the existing kernel-debug controller.
 - https://docs.yoctoproject.org/scarthgap/migration-guides/release-notes-5.0.19.html
 - https://kas.readthedocs.io/en/5.4/userguide/project-configuration.html
 - https://kas.readthedocs.io/en/5.4/userguide/kas-container.html
+
+## External kernel module integration
+
+Lab 16 uses the normal external-module mechanisms supplied by Buildroot and the
+Yocto Project rather than scripting compiler calls around either build system.
+
+Buildroot's `kernel-module` package infrastructure adds the Linux dependency,
+builds external modules against Buildroot's selected kernel tree and installs
+them into the target module directory. The package still uses
+`generic-package` for the normal package lifecycle.
+
+Yocto's `module` class implements the compile and install tasks for out-of-tree
+kernel modules and supplies `KERNEL_SRC`/`KERNEL_PATH` for the staged kernel
+build information. The project module Makefile follows that normal interface.
+
+- https://buildroot.org/downloads/manual/manual.html#_infrastructure_for_packages_building_kernel_modules
+- https://docs.yoctoproject.org/5.0.16/ref-manual/classes.html#module
+- https://docs.yoctoproject.org/5.0.6/kernel-dev/common.html#incorporating-out-of-tree-modules

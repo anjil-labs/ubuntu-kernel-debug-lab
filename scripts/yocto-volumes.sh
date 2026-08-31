@@ -4,7 +4,11 @@
 # Copyright (c) 2026 Anjil Alyas
 # Author: Anjil Alyas
 #
-# Prepare persistent Yocto build volumes for the mapped host user.
+# Prepare persistent Yocto Docker volumes for the non-root Kas/BitBake user.
+#
+# Compose creates named-volume roots as root. Kas then drops to the mapped host
+# UID/GID. This helper runs before that privilege drop and changes only the four
+# volume roots, avoiding a recursive ownership walk over large caches.
 
 set -euo pipefail
 

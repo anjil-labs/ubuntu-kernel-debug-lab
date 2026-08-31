@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright (c) 2026 Anjil Alyas
+# Author: Anjil Alyas
+#
+# Reproducible Kas entry point for the Lab 16 Yocto image.
+#
+# Used by `make yocto-build PROFILE=lab16`. It pins Poky, selects qemux86-64,
+# enables the project metadata layer and asks BitBake to build kernel-lab16-image.
+# Image contents live in the .bb recipes. This file controls the build context.
+
+header:
+  version: 14
+
+build_system: openembedded
+machine: qemux86-64
+distro: poky
+target: kernel-lab16-image
+
+repos:
+  # The repository is already mounted at /repo by Compose. Add only the project
+  # Yocto layer from it rather than treating the whole repository as a layer.
+  kernel-lab:
+    path: /repo
+    layers:
+      build-systems/yocto/meta-kernel-lab:
+
+  # Keep both branch and exact commit visible. The branch documents the Yocto
+  # release family and the commit makes repeated builds resolve the same input.
+  poky:
+    url: https://git.yoctoproject.org/poky
+    branch: scarthgap
+    commit: bb98354685781296e3b3737e7762412100f359c2
+    layers:
+      meta:
+      meta-poky:
+      meta-yocto-bsp:
+
+env:
+  # Compose provides persistent /downloads and /sstate volumes. The main
+  # container environment sets these values for BitBake, so Kas permits them.
+  DL_DIR: null
+  SSTATE_DIR: null

@@ -194,8 +194,40 @@ Short notes from setup and debugging work. These are kept where a finding change
 - Use ccache `--print-stats` counters for automated assertions. The normal `ccache-stats` output is retained for people to inspect but is not treated as a stable parsing interface
 - Existing Lab 15 `/output` trees may contain a target toolchain wrapper built before `BR2_CCACHE` was enabled. The ccache scenario now detects that transition and uses Buildroot `host-gcc-final-rebuild` only when needed to regenerate the wrapper with ccache support before measurements start
 - Completed the Buildroot compiler-cache scenario on the supported host. The empty-cache compile recorded 1 cacheable call, 0 hits and 1 miss. Repeating the identical forced compile recorded 1 hit and 0 misses. Editing `kernel_lab15ctl.c` from version `1.0` to `1.1` recorded 0 hits and 1 miss, and the QEMU target reported runtime version `1.1`. Cleanup restored both the repository file and runtime image to version `1.0`
-- Lab 15 is complete at the build-system and cache boundary. Loadable out-of-tree kernel module integration moves to Lab 16, built-in driver integration moves to Lab 17, and controlled crash and failure scenarios move to Lab 18
+- Lab 15 is complete at the build-system and cache boundary. Loadable out-of-tree kernel module integration moves to Lab 16. Device Tree, built-in driver integration, fault injection and crash scenarios are separated into Labs 17 through 20
 - Moved the embedded build helpers from `scripts/lab15/` into the shared `scripts/` directory and shortened their Make entry points to reusable two-word names such as `buildroot-build`, `buildroot-code`, `yocto-build` and `yocto-sstate`
 
 ## Current follow up
 - TODO: Test KVM through Docker Desktop later. Keep TCG as the Windows path until KVM has been tested properly
+
+## 30 August 2026 - Lab 16 custom system composition started
+
+- Renamed the Buildroot external tree identity from `KERNEL_LAB15` to `KERNEL_LAB` so Lab 16 can reuse the same external tree without carrying a Lab 15 path name
+- Added a reusable `kernel_lab` misc character driver under `components/kernel-lab-driver` rather than tying the external module source to one build system
+- Added a small userspace verifier that writes to `/dev/kernel_lab`, reopens the device, reads the data back and checks the complete userspace to kernel round trip
+- Added a Lab 16 PID 1 helper that checks module vermagic against the running kernel, loads the module with `modprobe`, runs the userspace verification and unloads the module before shutdown
+- Added a Buildroot package using the `kernel-module` infrastructure so the module is built against the exact Buildroot kernel and installed into its generated root filesystem
+- Added a Yocto recipe using `module.bbclass`, which supplies the staged kernel build information required by the same external-module Makefile
+- Added separate Lab 16 Buildroot and Yocto image definitions while retaining the Lab 15 build caches and shared builder environments
+- Added `PROFILE=lab16` to the existing short embedded Make targets so later labs can reuse the same build and QEMU entry points without adding lab-specific target names
+- Generalised exported embedded artifact paths to `artifacts/<profile>/<build-system>` while keeping the existing Docker work, download and cache volumes intact
+- Lab 16 keeps custom kernel components loadable and outside `vmlinux`. Device Tree is reserved for Lab 17 and Kconfig/Kbuild integration into the kernel image is reserved for Lab 18
+## 30 August 2026 - Lab 16 component composition and serial console
+
+- Expanded the Lab 16 image from one external driver to the distinct runtime components already developed by the project: the reusable `kernel_lab` misc driver, the Lab 11 synthetic platform device and driver, and the Lab 06 panic module
+- Kept the Lab 08-10 misc drivers as historical development stages rather than installing colliding `kernel_lab.ko` variants into the same module tree
+- Added Buildroot and Yocto packages for the platform and panic modules so both generated systems contain the same project component set
+- Extended runtime verification to check each module against the running kernel, exercise the misc driver, prove platform bus binding, and confirm the panic module is present without loading it
+- Added a persistent embedded QEMU mode with a Unix-socket serial console and retained serial logfile for interactive kernel and module inspection
+
+## 31 August 2026 - Lab 16 validation and closeout
+
+- Completed the expanded Buildroot composition on kernel `6.12.27`. The image contains `kernel_lab.ko`, the Lab 11 platform device and driver modules, `panic_lab.ko`, userspace verification tools, init glue and the serial-console helper
+- Completed the equivalent Yocto composition on kernel `6.6.142-yocto-standard` using the same project component sources
+- Verified module release matching on both generated kernels before loading any safe component
+- Verified the `kernel_lab` misc driver on both images through a 33-byte userspace write, close, reopen and read round trip on `/dev/kernel_lab`
+- Verified the synthetic platform driver/device lifecycle on both images: driver registration, device registration, platform-bus match, `probe()`, sysfs binding, device removal, `remove()` and driver unload
+- Verified `panic_lab.ko` is present and kernel-compatible on both images while deliberately skipping module load in Lab 16
+- Updated the older platform and panic module Makefiles to honour the `KERNEL_SRC` value supplied by the Yocto module build environment. This prevents external modules from accidentally deriving the target kernel from the WSL host `uname -r` value
+- Added a controlling-TTY helper for the persistent serial shell. The helper creates a session, acquires `ttyS0` with `TIOCSCTTY`, configures the terminal and starts the interactive shell while PID 1 remains alive
+- Verified persistent serial-console access on both Buildroot and Yocto. Interactive commands, local echo and module inspection work, `Ctrl+]` disconnects only the serial client, and the guest remains running until `make image-stop`

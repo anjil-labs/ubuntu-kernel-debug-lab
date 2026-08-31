@@ -44,7 +44,7 @@ services:
       GROUP_ID: ${LAB_GID:-1000}
     volumes:
       - ./:/workspace:ro
-      - ./artifacts/lab15/buildroot:/export
+      - ./artifacts:/export
       - lab15-buildroot-work:/work
       - lab15-buildroot-output:/output
       - lab15-buildroot-downloads:/downloads
@@ -68,7 +68,7 @@ services:
       SSTATE_DIR: /sstate
     volumes:
       - ./:/repo:ro
-      - ./artifacts/lab15/yocto:/export
+      - ./artifacts:/export
       # Keep the large work tree and reusable caches on Docker's Linux
       # filesystem rather than in the repository checkout.
       - lab15-yocto-work:/work

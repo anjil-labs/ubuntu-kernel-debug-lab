@@ -1,0 +1,7 @@
+# Expose the Lab 11 platform-module pair to Buildroot configuration.
+# Both .ko files are built from the same external Kbuild directory.
+config BR2_PACKAGE_KERNEL_LAB_PLATFORM
+	bool "kernel-lab-platform"
+	depends on BR2_LINUX_KERNEL
+	help
+	  Build and install the Lab 11 synthetic platform device and driver modules.

@@ -4,7 +4,13 @@
 # Copyright (c) 2026 Anjil Alyas
 # Author: Anjil Alyas
 #
-# Build a project Buildroot image from the pinned LTS release.
+# Build and export one project Buildroot image profile from the pinned release.
+#
+# Inputs: BUILDROOT_DEFCONFIG selects the image definition, EMBEDDED_PROFILE
+# selects the artifact namespace, and BUILDROOT_COMPONENT_REBUILD optionally
+# forces one SITE_METHOD=local package to be recopied before the normal build.
+# Persistent /work, /downloads, /output and /ccache volumes provide the reusable
+# state explored in Lab 15. Only bootable evidence is copied to /export.
 
 set -euo pipefail
 
@@ -23,7 +29,8 @@ buildroot_repo="https://gitlab.com/buildroot.org/buildroot.git"
 # These paths are persistent or exported mounts defined by compose.yaml.
 buildroot_dir=/work/buildroot
 output_dir=/output
-export_dir=/export
+profile=${EMBEDDED_PROFILE:-lab15}
+export_dir=${EMBEDDED_EXPORT_DIR:-/export/$profile/buildroot}
 external_dir="$root_dir/build-systems/buildroot"
 defconfig=${BUILDROOT_DEFCONFIG:-kernel_lab15_x86_64_defconfig}
 component_package=${BUILDROOT_COMPONENT_PACKAGE:-kernel-lab15ctl}
@@ -101,6 +108,7 @@ cp "$rootfs_image" "$export_dir/rootfs.ext2"
 
 cat > "$export_dir/build-info.txt" <<INFO
 build_system=Buildroot
+profile=$profile
 buildroot_version=$buildroot_version
 buildroot_commit=$buildroot_commit
 defconfig=$defconfig
